@@ -1,0 +1,148 @@
+<h2 id=forecast>Local Forecast</h2>
+<p>The <a href=/forecast>Local Forecast</a> tab gives an automated forecast for any place on land, on islands and along coasts, up to 30 days ahead: day-by-day detail for days 1–10, an outlook in ranges for days 11–15, and warmer/colder and wetter/drier than normal for days 16–30. It opens on New York for 3 days; any place and any dates can be chosen. This section describes every step and every number used.</p>
+
+<h3>Finding a place and choosing dates</h3>
+<ul>
+<li><b>Search by name.</b> 38,736 places from <a href=https://www.geonames.org/ target=_blank rel=noopener>GeoNames</a> (CC BY 4.0): every city of 15,000+ people worldwide, and every place of 1,000+ people in India, Nepal, Bangladesh, Sri Lanka, Bhutan, Maldives, Myanmar, Pakistan and Afghanistan. Older or other names of big places also work (Bombay, Madras, Benares, Simla…). Results are ranked by population, with Indian places weighted ten times and those of neighbouring countries three times. Places in Gilgit-Baltistan and Azad Kashmir are listed under India (Ladakh, Jammu and Kashmir) and use Indian Standard Time, as on the site&#39;s India-view maps.</li>
+<li><b>My location</b> uses the location of the device, only after the visitor allows it; it is not stored. <b>Latitude and longitude</b> can be typed into the same box: 26.85, 80.95 or 26.85N 80.95E (minus, S or W for south and west). For a point that is not a listed place, the page names the nearest place within 250 km and uses its time zone.</li>
+<li><b>Dates.</b> Buttons Today, 3 days, 10 days, 15 days and 30 days, or any From–To dates from today up to 29 days ahead (the same date twice for one day). Only the chosen days are shown. Without a choice the page shows 3 days. The choice is kept in the address: /forecast/lucknow?from=2026-12-20&amp;to=2026-12-27.</li>
+<li>For more than 3 days a summary comes first: days with rain likely (chance of rain 50 % or more) and with a chance of rain (20–49 %), expected total rain (sum of the ensemble-average daily rain), warmest day and coldest night, mornings with fog likely, the outlook for any days 16–30 period in the range, and dates not yet covered by a model run.</li>
+<li>Points over the open sea more than about 0.5° (50 km) from any coast are not covered. There is no hourly forecast.</li>
+</ul>
+
+<h3>Models and runs used</h3>
+<p>Only the <b>00 UTC and 12 UTC</b> runs of every model are used; the 06 and 18 UTC runs are never used.</p>
+<table>
+<tr><th>Model</th><th>Centre</th><th>Data</th><th>Runs used</th><th>Used to</th><th>Used for</th></tr>
+<tr><td>ECMWF IFS</td><td>ECMWF</td><td>Open data, 0.25°, CC BY 4.0</td><td>00, 12 UTC</td><td>240 h (10 days)</td><td>Blend; its own 3- and 6-hourly maximum, minimum and gust; correction of AIFS maximum and minimum</td></tr>
+<tr><td>ECMWF AIFS</td><td>ECMWF (machine learning)</td><td>Open data, 0.25°, CC BY 4.0</td><td>00, 12 UTC</td><td>240 h</td><td>Blend (no gust field)</td></tr>
+<tr><td>NOAA GFS</td><td>NOAA / NCEP</td><td>0.25°, public domain</td><td>00, 12 UTC</td><td>240 h</td><td>Blend; its own 6-hourly maximum, minimum and gust</td></tr>
+<tr><td>ECMWF ENS</td><td>ECMWF, 50 runs</td><td>Open data, 0.25°, CC BY 4.0</td><td>00, 12 UTC</td><td>360 h (15 days)</td><td>Blend from day 3 (ensemble mean temperature and its share of the chance of rain); every day: extremes, rain amounts, model agreement; days 11–15 outlook</td></tr>
+<tr><td>NOAA GEFS</td><td>NOAA / NCEP, up to 31 runs</td><td>0.5°, public domain</td><td>00 UTC only (the 12 UTC run stops at 16 days)</td><td>720 h (30 days)</td><td>Days 16–30 outlook</td></tr>
+<tr><td>GEFSv12 reforecast</td><td>NOAA</td><td>0.5°, public domain</td><td>Wednesdays 00 UTC, 2000–2019, 5 runs</td><td>720 h</td><td>The GEFS model&#39;s own normal for days 16–30</td></tr>
+<tr><td>ERA5</td><td>Copernicus Climate Change Service / ECMWF</td><td>Daily maximum and minimum 2 m temperature, 0.25° (via Google WeatherBench2)</td><td>1991–2020</td><td>—</td><td>Normal maximum and minimum for each date and place; summer and winter; departures from normal</td></tr>
+</table>
+<p>Fields read: 2 m temperature and dew point, 10 m wind and gust, total and low cloud, mean-sea-level pressure, rain in each 6 hours, and the maximum and minimum 2 m temperature in each 3 or 6 hours. A new forecast is made after every 00 and 12 UTC run as soon as each model is complete (GFS about 3½ hours after run time, IFS and AIFS about 7, ENS about 8); the days 16–30 outlook once a day from the GEFS 00 UTC run, when at least 20 of its 31 runs have reached 30 days. The two latest runs of each model are kept, so that each forecast can be compared with the one before.</p>
+
+<h3>From the model grid to the place</h3>
+<ul>
+<li>All models are kept on the 0.25° grid (GEFS on 0.5°). Only land points and sea points within 0.5° of a coast are kept: 421,556 points.</li>
+<li>Days 1–15: the four grid points around the place are combined by bilinear interpolation (closer points count more). Days 16–30: the nearest 0.5° GEFS point. ERA5 normals: the same four points.</li>
+<li><b>Local day.</b> Days run from local midnight, rounded to the nearest 6-hourly model time: offset = 6 h × round(longitude / 90°). For India a day runs from 18 UTC to 18 UTC (23:30 to 23:30 IST).</li>
+<li>Days 1–2 means today and tomorrow, days 3–5 the three days after, days 6–10 the five after that.</li>
+</ul>
+
+<h3>The blend: weights by lead time</h3>
+<p>Temperature, wind, gust, cloud and the chance of rain are a weighted average of the models. The single high-resolution runs carry the first two days; the ensemble mean gets more weight further ahead, because single runs lose skill after a few days while the average of 50 runs does not jump about.</p>
+<p><b>Planned weights (%)</b></p>
+<table>
+<tr><th>Lead time</th><th>ECMWF IFS</th><th>ECMWF AIFS</th><th>ECMWF ENS mean</th><th>NOAA GFS</th><th>DWD ICON</th><th>ECCC CMC</th></tr>
+<tr><td>Days 1–2</td><td>40</td><td>10</td><td>0</td><td>30</td><td>10</td><td>10</td></tr>
+<tr><td>Days 3–5</td><td>20</td><td>15</td><td>30</td><td>15</td><td>10</td><td>10</td></tr>
+<tr><td>Days 6–10</td><td>10</td><td>15</td><td>50</td><td>15</td><td>—</td><td>10</td></tr>
+</table>
+<p><b>ECMWF ENS has no weight in the blend on days 1–2, but its 50 runs are used on every day for the extremes (wettest, coldest or warmest run, runs reaching each rain category, runs beyond normal, strongest gust), for the rain amount and for model agreement.</b></p>
+<p>ICON&#39;s open data stops at about day 7, so it has no share on days 6–10. ICON and CMC are not yet in the Local Forecast. When a model is missing — not added yet, late, or without a value for that field — the models that are present share its weight in proportion to their own weights. So the weights that apply now are:</p>
+<p><b>Weights in use now: temperature and chance of rain (%)</b></p>
+<table>
+<tr><th>Lead time</th><th>ECMWF IFS</th><th>ECMWF AIFS</th><th>ECMWF ENS mean</th><th>NOAA GFS</th></tr>
+<tr><td>Days 1–2</td><td>50.0</td><td>12.5</td><td>—</td><td>37.5</td></tr>
+<tr><td>Days 3–5</td><td>25.0</td><td>18.75</td><td>37.5</td><td>18.75</td></tr>
+<tr><td>Days 6–10</td><td>11.1</td><td>16.7</td><td>55.6</td><td>16.7</td></tr>
+</table>
+<p><b>Weights in use now: dew point, humidity, wind and cloud (%)</b> — the ensemble mean is used for temperature and the chance of rain only, so here its share goes to the single runs:</p>
+<table>
+<tr><th>Lead time</th><th>ECMWF IFS</th><th>ECMWF AIFS</th><th>NOAA GFS</th></tr>
+<tr><td>Days 1–2</td><td>50.0</td><td>12.5</td><td>37.5</td></tr>
+<tr><td>Days 3–5</td><td>40.0</td><td>30.0</td><td>30.0</td></tr>
+<tr><td>Days 6–10</td><td>25.0</td><td>37.5</td><td>37.5</td></tr>
+</table>
+<p>Gust: IFS and GFS only (AIFS has no gust), with their share of the same weights. Fog and mist have their own fixed weights, IFS 70 · AIFS 5 · GFS 25, on every day (see <i>Fog, mist and visibility</i>). The weights applied to each day are listed under <i>For experts</i>.</p>
+
+<h3>Maximum and minimum temperature</h3>
+<ul>
+<li>IFS: its own maximum and minimum 2 m temperature for each 3 hours up to day 6 and each 6 hours after, combined over the local day. GFS: its own 6-hour maximum and minimum. ENS: each of the 50 runs&#39; own 3- and 6-hourly maximum and minimum; the median of the runs enters the blend from day 3.</li>
+<li>AIFS gives 2 m temperature only every 6 hours, which misses the afternoon peak and the early-morning low. Its day&#39;s highest 6-hourly value is therefore raised by the difference IFS shows that day between its true maximum and its highest 6-hourly value (and the minimum lowered in the same way); GFS is used if IFS is missing.</li>
+<li>The blended maximum and minimum use the temperature weights above.</li>
+</ul>
+
+<h3>ERA5 climatology (normals)</h3>
+<ul>
+<li>The normal maximum and minimum 2 m temperature for each place and each day of the year come from the ERA5 reanalysis (Copernicus Climate Change Service / ECMWF), 1991–2020: the daily maximum and minimum of ERA5&#39;s hourly values on each UTC day, 0.25° grid, as published by Google WeatherBench2 (10,958 days). For each kept point the 30 values of each day of the year are averaged (29 February from the 7 leap years) and smoothed over the year with a mean and 3 harmonics, the usual way to make daily normals.</li>
+<li><b>Summer and winter</b> are decided from these normals, not from the calendar, so they work in both hemispheres and every climate: a day is in <b>winter</b> when its normal minimum is in the coldest third of the place&#39;s year (at or below the 33rd percentile of the 366 normal minima), in <b>summer</b> when its normal maximum is in the warmest third (at or above the 67th percentile of the normal maxima), otherwise neither.</li>
+<li>The ERA5 grid height can differ from a place&#39;s height (hills and valleys), so the normal can be off there; the height correction planned next will also be applied to the normals.</li>
+</ul>
+
+<h3>Chance of rain and rain amount</h3>
+<ul>
+<li><b>Chance of rain</b> = the weighted average of each model&#39;s chance, with the weights above. A single run (IFS, AIFS, GFS) counts 100 % if it gives at least 1 mm in the local day and 0 % if not; the ECMWF ensemble counts the share of its 50 runs giving at least 1 mm (from day 3, when it has a weight). Example, a day 3 with IFS 0 %, AIFS 100 %, GFS 0 % and the ensemble at 9 %: 0 × 0.25 + 100 × 0.1875 + 0 × 0.1875 + 9 × 0.375 = 22 %. For days 11–15 only the ensemble is available, so its share of runs is used.</li>
+<li><b>Amount</b> (&quot;Rain: 15–30 mm, chance 88%&quot;) = the middle range (25th to 75th percentile) of the ensemble runs that give at least 1 mm: what to expect <i>if</i> it rains, not a guaranteed total. Shown when the chance of rain is 20 % or more; otherwise only &quot;Rain: chance 3%&quot;.</li>
+<li>Rain <b>amounts</b> from different models are <b>never averaged</b>: averaging turns one wet model among three dry ones into light rain everywhere. Only the chance of rain is weighted.</li>
+<li><b>Rain categories</b> (local-day total): heavy 50 mm+, very heavy 100 mm+, extremely heavy 150 mm+, exceptionally heavy 250 mm+. The day text says &quot;heavy rain possible&quot; (or very / extremely / exceptionally heavy) when the chance of rain is 30 % or more and the upper end of the amount range reaches the category. These are descriptions, not warnings.</li>
+</ul>
+
+<h3>Extreme runs</h3>
+<p>Means, medians and middle ranges hide the runs at the edges, and in heavy rain, severe cold or heat it is sometimes such a run that turns out right. So the most extreme of the 50 ensemble runs is always worked out, on every day 1–15 whatever the ensemble&#39;s weight in the blend, and shown on the day card when it matters:</p>
+<ul>
+<li><b>Wettest model run: 62 mm</b> — the wettest of the 50 runs, shown when at least one run gives 50 mm or more.</li>
+<li><b>Coldest model run: −8 °C</b> (winter days) or <b>Warmest model run: 46 °C</b> (summer days) — the run with the lowest minimum or the highest maximum, shown when at least one run is 3 °C or more beyond the ERA5 normal, or past an absolute threshold that is unusual for the place. With it, &quot;Night up to 6 °C colder than normal&quot; (or &quot;Day up to 6 °C warmer than normal&quot;): the largest step of 3, 6 or 9 °C reached by at least one run.</li>
+<li><b>Absolute thresholds</b>: summer maximum 40 °C hot, 43 very hot, 45 extremely hot, 47 exceptional; winter minimum 6 °C cold, 4 very cold, 2 severe cold, 0 freezing. A threshold counts only where the ERA5 normal for that day has not already passed it — 0 °C at night is normal in a New York winter and is not flagged there, but would be in Delhi.</li>
+<li><b>Strongest gust in the models: 75 km/h</b> — the strongest day gust of IFS, GFS or any ensemble run, shown from 50 km/h. Gust categories: 50 km/h strong, 75 very strong, 100 storm.</li>
+<li>A card without these lines is not missing anything: nothing notable is forecast that day. The share of runs reaching each category is given under <i>For experts</i>, not on the cards.</li>
+</ul>
+
+<h3>Words and icons</h3>
+<table>
+<tr><th>Item</th><th>Rule</th></tr>
+<tr><td>Sky</td><td>Mean blended total cloud over the daytime hours (07–18 local): under 15 % sunny; 15–40 % mostly sunny; 40–70 % partly cloudy; 70–90 % mostly cloudy; 90 % and more cloudy. &quot;Sunny&quot; becomes &quot;mostly sunny&quot; when the chance of rain is 20 % or more.</td></tr>
+<tr><td>Rain words</td><td>Chance of rain 70 % and more: rain likely; 40–69 %: chance of rain; 20–39 %: slight chance of rain; 10–19 %: rain unlikely; under 10 %: no rain expected.</td></tr>
+<tr><td>Snow</td><td>Blended maximum 2 °C or lower: snow instead of rain. Maximum 6 °C or lower with minimum 1 °C or lower (and chance 20 % or more): rain or snow.</td></tr>
+<tr><td>Wind</td><td>Mean blended wind of the day in km/h, with the direction it blows from (8 points). &quot;Gusty winds&quot; added when the blended gust is 50 km/h or more.</td></tr>
+<tr><td>Sunrise, sunset</td><td>Computed for the place and date (sunrise equation, sun centre 0.833° below the horizon). Polar day and night are shown as such.</td></tr>
+<tr><td>Icon</td><td>Snow when snow is expected and the chance is 30 % or more; rain (heavy rain if heavy rain is possible) at 60 % or more; showers at 30–59 %; otherwise fog or mist if flagged in the morning; otherwise the sky.</td></tr>
+</table>
+
+<h3>Fog, mist and visibility</h3>
+<ul>
+<li>Fog and mist use their own fixed weights, not the day weights of the main blend: <b>ECMWF IFS 70 %, ECMWF AIFS 5 %, NOAA GFS 25 %</b>, on every day (00/12 UTC runs). A model missing at a given time is left out and the others share its weight in proportion; if all three are missing, nothing is flagged.</li>
+<li>Checked for each 6-hourly time between 20:00 and 09:00 local time. At each time the weighted average of 2 m temperature, 2 m dew point, 10 m wind (u and v), and low cloud cover is taken at the place (each model bilinear from the 4 surrounding 0.25° points); humidity is computed from the averaged temperature and dew point. The 6-hour chance of rain is the weighted average of each model counting 100 % if it gives 0.2 mm or more in those 6 hours, else 0 %.</li>
+<li><b>Fog likely</b>: air nearly saturated (temperature − dew point 1 °C or less, or humidity 95 % or more), wind 5 km/h or less, low cloud either 25 % or less (clear sky above, as in radiation fog) or 90 % or more (the model&#39;s own fog at the ground), and the 6-hour chance of rain below 30 %. <b>Mist</b>: humidity 85 % or more with wind 10 km/h or less, chance of rain below 30 % (and not fog).</li>
+<li>The day text says &quot;Fog in the early morning&quot; (or mist) when flagged up to 09:00, and &quot;Fog possible late at night&quot; when flagged after 20:00; the fog or mist icon is used on dry days. Table 7 under <i>For experts</i> lists the numbers behind each flag and the models used, with &quot;– (rain)&quot; when fog conditions are met but rain is likely.</li>
+<li><b>Visibility is ECMWF only.</b> Visibility itself is not in ECMWF&#39;s free open data (IFS, AIFS and ENS files were checked), so the page does not compute visibility values. <i>For experts</i> links to ECMWF&#39;s own ENS visibility meteogram for the place: https://charts.ecmwf.int/products/visibility_meteogram?lat=…&amp;lon=… (© ECMWF, CC BY 4.0). Buying the ENS visibility field from ECMWF would allow visibility categories on the cards later.</li>
+<li>These thresholds are a starting point and will be tuned against visibility reports.</li>
+</ul>
+<h3>Days 11–15: outlook in ranges</h3>
+<ul>
+<li>From the ECMWF ensemble only (00 and 12 UTC runs to 15 days), for each local day: maximum and minimum as the range from the 10th to the 90th percentile of the 50 runs (the middle 80 %), using each run&#39;s own maximum and minimum; chance of rain and amount as for days 1–10; extreme runs as above. No icons and no single numbers; each card carries the tag <i>Outlook</i>.</li>
+<li><b>Trend sentence</b>: the runs&#39; median maximum over days 11–15 compared with the blended maximum of days 8–10: 1.5 °C or more higher, turning warmer; 1.5 °C or more lower, turning cooler; otherwise temperatures much the same. Rain: the average chance of rain of days 11–15 compared with days 6–10: 15 points or more higher, rain chance rising; 15 points or more lower, rain chance falling; otherwise mostly dry (under 15 %) or some chance of rain at times.</li>
+<li>If the newest single-model runs do not quite reach day 10, the missing day is shown in the outlook style.</li>
+</ul>
+
+<h3>Days 16–30: warmer or colder, wetter or drier than normal</h3>
+<ul>
+<li>From the NOAA GEFS 00 UTC run, every run that reaches 30 days (at least 20 of 31), for two periods: <b>days 16–22</b> (lead time 360–528 h) and <b>days 23–30</b> (528–720 h): the mean 2 m temperature of the period (6-hourly values) and the rain total of the period, for each run.</li>
+<li><b>Normal</b> is the GEFS model&#39;s own climate at the same lead time and season, from the NOAA GEFSv12 reforecast: the 1,043 Wednesday 00 UTC runs of 2000–2019, runs c00 and p01–p04, worked out in the same way. For each of 53 weeks of the year all reforecasts started within 17 days of that week are pooled (about 500 values for every point), giving the mean and the limits of the lower, middle and upper thirds (33rd and 67th percentiles). Because the forecast and its normal come from the same model at the same lead time, the model&#39;s own tendencies cancel out.</li>
+<li><b>Chance</b> = the share of the GEFS runs in the upper third (warmer, wetter) or lower third (colder, drier); with no signal each third has a 33 % chance. <b>Category</b>: warmer (or colder, wetter, drier) when that chance is 50 % or more, or 40 % or more and at least 20 points above the opposite third; otherwise near normal. <b>Anomaly</b>: the runs&#39; mean temperature minus the normal mean.</li>
+<li><b>Normally dry periods</b>: where the upper rain limit of the normal is under 1 mm, wetter and drier have no meaning; the page then says &quot;Little or no rain, as normal for the season&quot;, or &quot;Some rain possible (about … mm), though this is normally a dry time&quot; when the runs&#39; mean is 5 mm or more.</li>
+</ul>
+
+<h3>For experts</h3>
+<p>The <i>For experts</i> button opens a section for the chosen days only; it never opens by itself. It holds:</p>
+<ol>
+<li><b>Temperature by model</b>: maximum and minimum of IFS, AIFS, GFS, the ensemble median (in brackets on days 1–2, where it has no weight) and the blend; the weights used; the ERA5 normal.</li>
+<li><b>Rain</b>: each single run&#39;s day rain; the chance of rain with each model&#39;s chance × weight; the ensemble runs giving 1 mm or more; the &quot;if it rains&quot; range; the wettest run and the 90th percentile; the share of runs reaching 50, 100, 150 and 250 mm.</li>
+<li><b>Wind gusts</b>: IFS, GFS, the blend, the strongest ensemble run and the 90th percentile, and the share of runs reaching 50, 75 and 100 km/h.</li>
+<li><b>Temperature extremes and departures from the ERA5 normal</b>: season; coldest run and 10th percentile of the minimum (winter) or warmest run and 90th percentile of the maximum (summer); the normal; the share of runs 3, 6 and 9 °C beyond it; the share past each absolute threshold, or &quot;not used&quot;.</li>
+<li><b>Model agreement</b>, given separately for rain, maximum and minimum temperature with the value each was judged on. Rain: share of ensemble runs with 1 mm or more, 10 % or less or 90 % or more High, 25–75 % Low, otherwise Medium. Maximum and minimum: spread between the 10th and 90th percentile of the runs, under 2 °C High, 2–4 °C Medium, over 4 °C Low, one step lower if IFS, AIFS and GFS differ by more than 3 °C. It describes the forecast itself, so it is not shown on the public cards.</li>
+<li><b>Change since the previous run</b>: maximum, minimum, chance of rain, rain range and strongest gust from each model&#39;s previous 00/12 UTC run, then → now.</li>
+<li><b>Numbers behind the fog flag</b> (IFS 70 · AIFS 5 · GFS 25) for each night and morning time: temperature − dew point, humidity, wind, low cloud, 6-hour chance of rain, the models used, and the flag (&quot;– (rain)&quot; when fog conditions are met but rain is likely).</li>
+<li><b>Days 16–30</b>: the GEFS periods with chances, anomaly and normal rain, when the chosen dates include them.</li>
+</ol>
+<p>Also: the runs used for every model (models can come from different runs when one is late) and the previous runs compared; a CSV download of these tables, made in the browser; links to the live wind map at the place, the nearest radiosonde station on the T-phi gram page (from the NOAA IGRA station list), the satellite page, the model charts and ECMWF&#39;s visibility meteogram for the place; and a legend explaining every term (p10 = 10th percentile: 5 of 50 runs at or below it; p90: 5 of 50 at or above it; and so on).</p>
+
+<h3>Limits, and what comes next</h3>
+<ul>
+<li>No correction against observations yet. Global models can be several degrees off at a given place, especially in hills and valleys, near coasts and in shallow winter fog. For example, GFS runs warm over the north Indian plains in winter; and in Ladakh the model and ERA5 ground is higher than the towns, so both the forecast and the normal are too cold.</li>
+<li>Next: correction of each model against the last 30 days of surface observations (METAR/SYNOP) at the nearest stations; a height correction for hill places (also for the normals); weights earned from each model&#39;s recent accuracy at each place (weight ∝ 1 / RMSE², at least 5 %); ensemble-mean wind and cloud in the blend; DWD ICON and ECCC CMC; fog checked against visibility reports; ECMWF ENS visibility categories if the field is bought; how often the extreme runs verified; city pages and more languages.</li>
+</ul>
+<p>The Local Forecast is computer-generated and is not an official forecast or warning. For weather warnings and decisions affecting safety, always follow your national weather service and local authorities. Data: ECMWF IFS, AIFS and ENS open data (© ECMWF, CC BY 4.0; adapted from ECMWF IFS 15-day Forecast Data by ECMWF, available at https://data.ecmwf.int/forecasts/); NOAA GFS, GEFS and the GEFSv12 reforecast (public domain); ERA5 (Copernicus Climate Change Service, via Google WeatherBench2); place names from GeoNames (CC BY 4.0); radiosonde station list from NOAA IGRA.</p>

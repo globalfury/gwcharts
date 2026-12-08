@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<link rel="canonical" href="{{CANONICAL}}">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:url" content="{{CANONICAL}}">
+<meta property="og:image" content="https://globalweathercharts.com/apple-touch-icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b5cad'/%3E%3Cpath d='M10 36c8-10 18-10 26-2s14 8 18-2' stroke='%23fff' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--line:#d9dee7;--txt:#18202e;--mut:#5d6878;--acc:#0b5cad;--accbg:#e6f0fb;--nav:#0f2240}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 Inter,system-ui,sans-serif}
+header{background:var(--nav);color:#fff;display:flex;align-items:center;gap:18px;padding:10px 18px;flex-wrap:wrap}
+header .logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}
+header .logo b{font-size:18px;letter-spacing:.2px}
+header .logo small{display:block;font-size:11px;opacity:.7;font-weight:500}
+header nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+header nav a{color:#cfd9ea;text-decoration:none;font-weight:600;padding:7px 12px;border-radius:8px}
+header nav a.on{background:#fff;color:var(--nav)}
+header a.tnl{color:#cfd9ea;text-decoration:none;font-weight:600;padding:7px 12px;border-radius:8px}
+@media (min-width:1101px){header{gap:10px}header nav{gap:2px}header nav a,header a.tnl{font-size:13px;padding-left:5px;padding-right:5px}}
+main{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:21px;margin:4px 0 10px;color:#8b1a1a;border-bottom:1px solid var(--line);padding-bottom:6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1 small{font-size:12.5px;color:var(--mut);font-weight:500}
+.find{position:relative;display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.find input{flex:1 1 260px;font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:0}
+.find button{font:inherit;font-weight:600;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;color:var(--txt);white-space:nowrap}
+.find button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.sug{position:absolute;top:44px;left:0;right:0;max-width:640px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(15,34,64,.12);z-index:20;overflow:hidden}
+.sug a{display:block;padding:8px 12px;color:var(--txt);text-decoration:none;border-top:1px solid #eef1f5}
+.sug a:first-child{border-top:0}.sug a:hover,.sug a.hl{background:var(--accbg)}
+.sug small{color:var(--mut)}
+.hint{font-size:12.5px;color:var(--mut);margin:2px 2px 10px}
+.hint a{color:var(--acc);cursor:pointer}
+.place{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 14px;margin:14px 2px 8px}
+.place h2{margin:0;font-size:22px;color:var(--nav)}
+.place .sub{color:var(--mut);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.today{display:grid;grid-template-columns:auto 1fr auto;gap:6px 16px;align-items:center}
+.today .tt{font-weight:700;font-size:15px}
+.today .tx{color:#2c3646;font-size:14.5px}
+.today .big{font-size:30px;font-weight:700;white-space:nowrap}.today .big span{font-size:19px;color:var(--mut);font-weight:600}
+.today .facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mut);font-size:13px;border-top:1px solid #eef1f5;padding-top:8px;margin-top:4px}
+.today .facts b{color:var(--txt);font-weight:600}
+.may{font-size:12px;font-weight:600;color:#8a5a00;background:#fdf1d8;border-radius:6px;padding:2px 8px;display:inline-block}
+.conf{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;letter-spacing:.2px}
+.conf.High{background:#e3f4ea;color:#166534}.conf.Medium{background:#fdf1d8;color:#8a5a00}.conf.Low{background:#fbe4e4;color:#9b1c1c}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.day{display:flex;flex-direction:column;gap:3px}
+.day .dl{font-weight:700}.day .dl small{font-weight:500;color:var(--mut);margin-left:4px}
+.day .tmp{font-size:17px;font-weight:700}.day .tmp span{color:var(--mut);font-weight:600;font-size:14px}
+.day .ln{font-size:12.5px;color:var(--mut)}.day .ln b{color:var(--txt);font-weight:600}
+.day .dt{font-size:12.5px;color:#2c3646;min-height:34px}
+h3.sec{font-size:15px;color:var(--nav);margin:18px 2px 6px}
+.tbl{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;text-align:left;border-bottom:1px solid #eef1f5;white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:12px;background:#fafbfd}
+td.n{text-align:right}th.n{text-align:right}
+tr:last-child td{border-bottom:0}
+.flag{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:6px;background:#eceff4;color:#3b4658}
+.flag.fog{background:#e8e3f6;color:#4b2d8f}
+details.exp{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:10px}
+details.exp>summary{cursor:pointer;padding:11px 14px;font-weight:700;color:var(--nav);font-size:15px}
+details.exp .in{padding:0 14px 14px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.links a{font-weight:600;font-size:13px;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:7px 11px;background:#fff}
+.mut{color:var(--mut);font-size:12.5px}
+.disc{margin-top:16px;background:#fff;border:1px solid var(--line);border-left:4px solid #b7791f;border-radius:10px;padding:12px 14px;font-size:13px;color:#2c3646}
+.disc p{margin:0 0 6px}.disc a{color:var(--acc)}
+.msg{padding:40px 16px;text-align:center;color:var(--mut)}
+.pop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:8px 0 16px}
+.pop a{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--txt);text-decoration:none;font-weight:600}
+.pop a:hover{border-color:var(--acc)}
+.ico{width:44px;height:44px;flex:none}.day .ico{width:34px;height:34px}
+.dates{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:6px 2px 12px;font-size:13px;color:var(--mut)}
+.dates input{font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--txt)}
+.dates button{font:inherit;font-weight:600;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;color:var(--txt)}
+.dates button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.dates .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.olk{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#e8eef7;color:#24467a;letter-spacing:.2px}
+.ext{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ext .card{display:flex;flex-direction:column;gap:3px}
+.ext .rng{font-size:15px;font-weight:700}.ext .rng span{color:var(--mut);font-weight:600;font-size:13px}
+.trend{background:#fff;border:1px solid var(--line);border-left:4px solid #24467a;border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:14px}
+.wk{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.wk .card{display:flex;flex-direction:column;gap:6px}
+.wk .wl{font-weight:700;font-size:15px}.wk .wl small{color:var(--mut);font-weight:500;margin-left:6px}
+.wk .row{display:flex;gap:10px;align-items:flex-start;font-size:13.5px}
+.wk .tag{flex:none;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;min-width:64px;text-align:center}
+.tag.warmer{background:#fde4d8;color:#9a3412}.tag.colder{background:#dbeafe;color:#1e40af}.tag.near{background:#eceff4;color:#3b4658}
+.tag.wetter{background:#dcfce7;color:#166534}.tag.drier{background:#fef3c7;color:#92400e}.tag.dry{background:#fef3c7;color:#92400e}.tag.some{background:#e0f2fe;color:#075985}
+.sum{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.sum h4{margin:0 0 6px;font-size:16px;color:var(--nav)}
+.sum ul{margin:4px 0 0;padding-left:18px}.sum li{margin:2px 0}
+.dates{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:6px 2px 12px;font-size:13px;color:var(--mut)}
+.dates input{font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--txt)}
+.dates button{font:inherit;font-weight:600;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;color:var(--txt)}
+.dates button.on{background:var(--nav);border-color:var(--nav);color:#fff}
+.dates .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.olk{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#e8eef7;color:#24467a;letter-spacing:.2px}
+.xl{font-size:12px;border-radius:6px;padding:4px 8px;margin-top:4px;font-weight:600}
+.xl.wet{background:#fdf1d8;color:#8a5a00}.xl.cold{background:#e3eefc;color:#1e40af}.xl.hot{background:#fde4d8;color:#9a3412}.xl.gust{background:#eceff4;color:#3b4658}
+.day .sun{margin-top:auto;padding-top:4px}
+.trend{background:#fff;border:1px solid var(--line);border-left:4px solid #24467a;border-radius:0;padding:10px 14px;margin-bottom:8px;font-size:14px}
+.wk{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.wk .card{display:flex;flex-direction:column;gap:6px}
+.wk .wl{font-weight:700;font-size:15px}.wk .wl small{color:var(--mut);font-weight:500;margin-left:6px}
+.wk .row{display:flex;gap:10px;align-items:flex-start;font-size:13.5px}
+.wk .tag{flex:none;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;min-width:64px;text-align:center}
+.tag.warmer{background:#fde4d8;color:#9a3412}.tag.colder{background:#dbeafe;color:#1e40af}.tag.near{background:#eceff4;color:#3b4658}
+.tag.wetter{background:#dcfce7;color:#166534}.tag.drier{background:#fef3c7;color:#92400e}.tag.dry{background:#fef3c7;color:#92400e}.tag.some{background:#e0f2fe;color:#075985}
+.sum{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.sum h4{margin:0 0 6px;font-size:16px;color:var(--nav)}.sum ul{margin:4px 0 0;padding-left:18px}.sum li{margin:2px 0}
+.xbtn{margin-top:16px;font:inherit;font-weight:700;font-size:14px;color:var(--nav);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer}
+#xp{margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#xp h4{font-size:14px;color:var(--nav);margin:16px 0 6px}
+#xp .note{background:#e6f0fb;color:#0c447c;border-radius:8px;padding:8px 12px;font-size:13px}
+#xp td,#xp th{white-space:normal;vertical-align:top}
+.ag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:6px}
+.ag.High{background:#e3f4ea;color:#166534}.ag.Medium{background:#fdf1d8;color:#8a5a00}.ag.Low{background:#fbe4e4;color:#9b1c1c}
+.up{color:#9b1c1c;font-weight:700}.dn{color:#1e40af;font-weight:700}
+.lg{font-size:12.5px;color:#3b4658;line-height:1.55;margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.lg h4{margin:6px 0}.lg h5{font-size:13px;margin:12px 0 2px;color:var(--txt)}.lg ul{margin:2px 0;padding-left:18px}.lg b{color:var(--txt)}
+footer{max-width:1100px;margin:10px auto 30px;padding:0 14px;color:var(--mut);font-size:12px}
+@media (max-width:700px){header nav{margin-left:0}.today{grid-template-columns:auto 1fr}.today .big{grid-column:1/-1}.days{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+__MENU__
+</head>
+<body>
+<header>
+  <a class="logo" href="/"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#2f7fd8"/><path d="M10 36c8-10 18-10 26-2s14 8 18-2" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
+    <span><b>Global Weather Charts</b><small>Local Forecast · any place on Earth</small></span></a>
+  <nav><a href="/">Model charts</a><a href="/cyclone">Cyclones</a><a href="/map">Live map</a><a href="/forecast" class="on">Local Forecast</a><a href="/obs">Observations</a><a href="/synoptic">Global Synoptic Charts</a><a href="/tphi">Global Tphigrams</a><a href="/sat">Satellite</a><a href="/waves">ECMWF MJO-Waves</a></nav><a class="tnl" href="/notes">Technical notes</a>
+</header>
+<main>
+<h1>Local Forecast <small>Forecast for any place up to 30 days ahead · ECMWF, NOAA GFS and GEFS, blended</small></h1>
+<div class="find">
+  <input id="q" type="search" placeholder="Place name, or latitude, longitude" autocomplete="off" aria-label="Search a place or type latitude and longitude">
+  <button id="go" class="pri" type="button">Search</button>
+  <button id="loc" type="button" title="Use the location of this device">&#9678; My location</button>
+  <div id="sug" class="sug" hidden></div>
+</div>
+<div class="hint" id="hint">Type a place name, or <a id="llh">a latitude and longitude</a>.</div>
+<div id="out"><div class="msg">Loading…</div></div>
+</main>
+<script id="fcdata" type="application/json">{{DATA}}</script>
+<script>
+(function(){
+var D=JSON.parse(document.getElementById("fcdata").textContent||"null");
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+/* ---------- icons (simple drawings) ---------- */
+var SUN='<circle cx="24" cy="24" r="8" fill="#f2b632"/><g stroke="#f2b632" stroke-width="3" stroke-linecap="round"><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M11.3 36.7l3.5-3.5M33.2 14.8l3.5-3.5"/></g>';
+function cloud(x,y,s,f){return '<path transform="translate('+x+' '+y+') scale('+s+')" d="M10 30h24a8 8 0 0 0 0-16 11 11 0 0 0-21-2A9 9 0 0 0 10 30z" fill="'+(f||"#c9d3e1")+'" stroke="#8d9ab0" stroke-width="1.5"/>';}
+function drops(n,c){var s="";for(var k=0;k<n;k++){var x=14+k*8;s+='<path d="M'+x+' 36l-2 6" stroke="'+(c||"#2f7fd8")+'" stroke-width="2.6" stroke-linecap="round"/>';}return s;}
+var ICONS={
+ sun:SUN,
+ mostlysun:SUN+cloud(14,14,.75,"#e3e9f2"),
+ partly:'<g transform="translate(-6 -6) scale(.85)">'+SUN+'</g>'+cloud(6,8,1),
+ cloud:cloud(4,4,1.05,"#b9c4d4"),
+ fog:cloud(6,-2,.9)+'<g stroke="#8d9ab0" stroke-width="2.6" stroke-linecap="round"><path d="M8 34h30M12 40h26M8 46h24"/></g>',
+ mist:'<g transform="translate(-4 -8) scale(.8)">'+SUN+'</g><g stroke="#8d9ab0" stroke-width="2.6" stroke-linecap="round"><path d="M8 32h32M12 38h26M8 44h24"/></g>',
+ showers:'<g transform="translate(-6 -8) scale(.8)">'+SUN+'</g>'+cloud(6,2,.95)+drops(2),
+ rain:cloud(4,0,1.05,"#aab6c8")+drops(3),
+ heavy:cloud(4,0,1.05,"#8e9bb0")+drops(4,"#1d4f9a"),
+ snow:cloud(4,0,1.05)+'<g fill="#7a9cc6"><circle cx="15" cy="40" r="2.4"/><circle cx="24" cy="44" r="2.4"/><circle cx="33" cy="40" r="2.4"/></g>'
+};
+function icon(n,cls){return '<svg class="ico '+(cls||"")+'" viewBox="0 0 48 48" role="img" aria-label="'+esc(n)+'">'+(ICONS[n]||ICONS.partly)+'</svg>';}
+/* ---------- search ---------- */
+var q=$("q"),sug=$("sug"),items=[],hl=-1,timer=null;
+function parseLL(s){
+  var m=s.trim().replace(/°/g," ").match(/^(-?\d{1,2}(?:\.\d+)?)\s*([NS])?[\s,;]+(-?\d{1,3}(?:\.\d+)?)\s*([EW])?$/i);
+  if(!m)return null;var la=+m[1],lo=+m[3];
+  if(m[2]&&/s/i.test(m[2]))la=-Math.abs(la);if(m[4]&&/w/i.test(m[4]))lo=-Math.abs(lo);
+  return Math.abs(la)<=90&&Math.abs(lo)<=180?[la,lo]:null;}
+function goLL(a){location.href="/forecast/"+a[0].toFixed(2)+","+a[1].toFixed(2);}
+function show(){
+  if(!items.length){sug.hidden=true;return;}
+  sug.innerHTML=items.map(function(p,k){return '<a href="'+esc(p.url)+'"'+(k===hl?' class="hl"':'')+'><b>'+esc(p.name)+'</b> <small>'+esc([p.state,p.country].filter(Boolean).join(", "))+'</small></a>';}).join("");
+  sug.hidden=false;}
+q.addEventListener("input",function(){
+  clearTimeout(timer);var v=q.value.trim();hl=-1;
+  if(parseLL(v)){items=[];sug.innerHTML='<a href="#" id="llgo"><b>Go to '+esc(v)+'</b> <small>latitude, longitude</small></a>';sug.hidden=false;
+    $("llgo").onclick=function(e){e.preventDefault();goLL(parseLL(v));};return;}
+  if(v.length<2){items=[];show();return;}
+  timer=setTimeout(function(){fetch("/forecast/api/search?q="+encodeURIComponent(v)).then(function(r){return r.json();}).then(function(r){items=r;show();}).catch(function(){});},160);});
+q.addEventListener("keydown",function(e){
+  if(e.key==="ArrowDown"&&items.length){hl=(hl+1)%items.length;show();e.preventDefault();}
+  else if(e.key==="ArrowUp"&&items.length){hl=(hl-1+items.length)%items.length;show();e.preventDefault();}
+  else if(e.key==="Enter"){e.preventDefault();submit();}});
+function submit(){var v=q.value.trim(),ll=parseLL(v);if(ll)return goLL(ll);
+  if(items.length)return location.href=items[hl<0?0:hl].url;
+  if(v.length>1)fetch("/forecast/api/search?q="+encodeURIComponent(v)).then(function(r){return r.json();}).then(function(r){
+    if(r.length)location.href=r[0].url;else{items=[];sug.innerHTML='<a><small>No place found. Try another spelling, or type a latitude and longitude.</small></a>';sug.hidden=false;}});}
+$("go").onclick=submit;
+document.addEventListener("click",function(e){if(!sug.contains(e.target)&&e.target!==q)sug.hidden=true;});
+$("llh").onclick=function(){q.value="";q.placeholder="e.g. 26.85, 80.95   or   26.85N 80.95E";q.focus();
+  $("hint").innerHTML="Latitude first, then longitude. Use minus (or S / W) for south and west, e.g. <b>-33.87, 151.21</b> or <b>40.71N 74.01W</b>.";};
+$("loc").onclick=function(){
+  if(!navigator.geolocation){alert("This browser cannot share its location.");return;}
+  $("loc").textContent="Finding you…";
+  navigator.geolocation.getCurrentPosition(function(p){goLL([p.coords.latitude,p.coords.longitude]);},
+    function(){$("loc").innerHTML="&#9678; My location";alert("Location not available. Allow location access, or search for a place.");},{timeout:15000,maximumAge:600000});};
+/* ---------- render ---------- */
+var NM={ifs:"IFS",aifs:"AIFS",gfs:"GFS",ens:"ENS",blend:"Blend"};
+function n1(x){return x==null?"–":(Math.round(x*10)/10).toFixed(1);}
+function n0(x){return x==null?"–":String(Math.round(x));}
+function un(x,d,u){return x==null?"–":(d?n1(x):n0(x))+u;}
+function fmtR(x){return x<0.05?"0":x<1?"<1":x<10?(Math.round(x*2)/2).toString():Math.round(x).toString();}
+function rg(a){return a[0]===a[1]?a[0]+"°":(a[0]<0||a[1]<0)?a[0]+"° to "+a[1]+"°":a[0]+"–"+a[1]+"°";}
+function ago(iso){if(!iso)return"";var h=(Date.now()-Date.parse(iso))/36e5;return h<1?"less than an hour ago":Math.round(h)+(Math.round(h)===1?" hour ago":" hours ago");}
+function addDays(iso,n){var d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function nice(iso){return new Intl.DateTimeFormat("en-GB",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(new Date(iso+"T12:00:00Z"));}
+function today(){return D&&D.days&&D.days[0]?D.days[0].date:new Date().toISOString().slice(0,10);}
+var RANGE=null;
+function readRange(){
+  var u=new URLSearchParams(location.search),f=u.get("from"),t=u.get("to"),t0=today(),max=addDays(t0,29);
+  var ok=function(x){return /^\d{4}-\d\d-\d\d$/.test(x||"");};
+  if(!ok(f)&&!ok(t))return {from:t0,to:addDays(t0,2)};            /* opening view: 3 days */
+  f=ok(f)?f:t0;t=ok(t)?t:f;if(f<t0)f=t0;if(t>max)t=max;if(t<f)t=f;if(f>max)f=max;
+  return {from:f,to:t};}
+function datesBar(){
+  var t0=today(),max=addDays(t0,29);
+  var q=function(n,lab){var on=RANGE.from===t0&&RANGE.to===addDays(t0,n-1);return '<button type="button" data-n="'+n+'"'+(on?' class="on"':'')+'>'+lab+'</button>';};
+  return '<div class="dates"><span>Dates:</span>'+q(1,"Today")+q(3,"3 days")+q(10,"10 days")+q(15,"15 days")+q(30,"30 days")+'<span class="sep"></span>'+
+    '<label>From <input type="date" id="df" min="'+t0+'" max="'+max+'" value="'+RANGE.from+'"></label>'+
+    '<label>To <input type="date" id="dt" min="'+t0+'" max="'+max+'" value="'+RANGE.to+'"></label><button type="button" id="dshow">Show</button>'+
+    '<span>Pick one date or a range, up to 30 days ahead.</span></div>';}
+function setRange(f,t){
+  var u=new URL(location.href);u.searchParams.set("from",f);u.searchParams.set("to",t);
+  history.replaceState(null,"",u.pathname+u.search);RANGE=readRange();render();}
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest(".dates button");if(!b)return;
+  if(b.id==="dshow"){var f=$("df").value,t=$("dt").value;if(!f)return;if(!t||t<f)t=f;setRange(f,t);return;}
+  var n=+b.getAttribute("data-n");setRange(today(),addDays(today(),n-1));});
+document.addEventListener("change",function(e){if(e.target.id==="df"){var t=$("dt");if(t.value<e.target.value)t.value=e.target.value;}});
+function rainLine(d){if(d.pop==null)return"–";return d.rain&&d.pop>=20?fmtR(d.rain[0])+"–"+fmtR(d.rain[1])+" mm, chance "+d.pop+"%":"chance "+d.pop+"%";}
+function linesHtml(d){return (d.lines||[]).map(function(l){return '<div class="xl '+l.cls+'">'+l.text.map(esc).join("<br>")+'</div>';}).join("");}
+function sunHtml(d){return d.sunrise?'<div class="ln sun">&#9788; '+d.sunrise+' &nbsp;&#9790; '+d.sunset+'</div>':d.polar?'<div class="ln sun">'+(d.polar==="day"?"Sun up all day":"Sun down all day")+'</div>':"";}
+function dayCard(d){
+  return '<div class="card day"><div class="dl">'+esc(d.label)+'<small>'+esc(d.label==="Today"||d.label==="Tomorrow"?d.dm:d.dm.replace(/^\w+ /,""))+'</small></div>'+icon(d.icon)+
+    '<div class="tmp">'+(d.tmax==null?"–":d.tmax+"°")+' <span>/ '+(d.tmin==null?"–":d.tmin+"°")+'</span></div><div class="dt">'+esc(d.text)+'</div>'+
+    '<div class="ln">Rain: <b>'+esc(rainLine(d))+'</b></div><div class="ln">Wind <b>'+(d.wind&&d.wind.kmh!=null?(d.wind.dir?d.wind.dir+" ":"")+d.wind.kmh+" km/h":"–")+'</b></div>'+linesHtml(d)+sunHtml(d)+'</div>';}
+function extCard(d){
+  return '<div class="card day"><div class="dl">'+esc(d.dm)+' <span class="olk">Outlook</span></div>'+
+    '<div class="tmp">'+rg(d.trange)+' <span>max</span></div><div class="ln">Min <b>'+rg(d.nrange)+'</b></div>'+
+    '<div class="ln">Rain: <b>'+esc(rainLine(d))+'</b></div>'+linesHtml(d)+sunHtml(d)+'</div>';}
+function weekCard(w){
+  return '<div class="card"><div class="wl">'+esc(w.label)+'<small>days '+esc(w.days)+'</small> <span class="olk">Outlook</span></div>'+
+    '<div class="row"><span class="tag '+w.temp.cat+'">'+(w.temp.cat==="near"?"Near normal":w.temp.cat==="warmer"?"Warmer":"Colder")+'</span><span>'+esc(w.ttxt)+'</span></div>'+
+    '<div class="row"><span class="tag '+w.rain.cat+'">'+({wetter:"Wetter",drier:"Drier",near:"Near normal",dry:"Dry",some:"Some rain"}[w.rain.cat])+'</span><span>'+esc(w.rtxt)+(w.rain.normal!=null&&w.rain.cat!=="dry"?' · normal about '+Math.round(w.rain.normal)+' mm':'')+'</span></div></div>';}
+function chosen(){
+  var f=RANGE.from,t=RANGE.to;
+  var dd=D.days.filter(function(d){return d.date>=f&&d.date<=t;});
+  var covered=dd.map(function(d){return d.date;});
+  var wk=(D.weeks||[]).filter(function(w){if(w.last<f||w.first>t)return false;for(var x=f;x<=t;x=addDays(x,1))if(x>=w.first&&x<=w.last&&covered.indexOf(x)<0)return true;return false;});
+  var gap=[];for(var x=f;x<=t;x=addDays(x,1)){if(covered.indexOf(x)>=0)continue;if(!wk.some(function(w){return x>=w.first&&x<=w.last;}))gap.push(x);}
+  return {dd:dd,wk:wk,gap:gap,n:Math.round((Date.parse(t)-Date.parse(f))/864e5)+1};}
+function summary(c){
+  var L=[];
+  if(c.dd.length){
+    var rainy=c.dd.filter(function(x){return x.pop!=null&&x.pop>=50;}).length,maybe=c.dd.filter(function(x){return x.pop!=null&&x.pop>=20&&x.pop<50;}).length;
+    var tot=c.dd.reduce(function(a,x){return a+(x.rmean||0);},0);
+    var tx=function(x){return x.kind==="day"?x.tmax:x.tmid;},tn=function(x){return x.kind==="day"?x.tmin:x.tnmid;};
+    var wx=c.dd.filter(function(x){return tx(x)!=null;}).sort(function(a,b){return tx(b)-tx(a);})[0],cn=c.dd.filter(function(x){return tn(x)!=null;}).sort(function(a,b){return tn(a)-tn(b);})[0];
+    L.push(rainy?rainy+" day"+(rainy>1?"s":"")+" with rain likely"+(maybe?", "+maybe+" more with a chance":""):maybe?maybe+" day"+(maybe>1?"s":"")+" with a chance of rain":"No rain likely");
+    if(tot>=0.5)L.push("Expected rain in total about "+fmtR(tot)+" mm (ensemble average)");
+    if(wx)L.push("Warmest day "+esc(nice(wx.date))+" (about "+tx(wx)+" °C)");
+    if(cn)L.push("Coldest night "+esc(nice(cn.date))+" (about "+tn(cn)+" °C)");
+    var fog=c.dd.filter(function(x){return x.fog;}).length;if(fog)L.push(fog+" morning"+(fog>1?"s":"")+" with fog likely");
+  }
+  c.wk.forEach(function(w){L.push(esc(w.label)+": "+esc(w.ttxt.charAt(0).toLowerCase()+w.ttxt.slice(1))+"; "+esc(w.rtxt.charAt(0).toLowerCase()+w.rtxt.slice(1)));});
+  if(c.gap.length)L.push("No forecast yet for "+esc(nice(c.gap[0]))+(c.gap.length>1?" – "+esc(nice(c.gap[c.gap.length-1])):"")+"; it comes with the next model run");
+  return '<div class="sum"><h4>'+esc(nice(RANGE.from))+' – '+esc(nice(RANGE.to))+' · '+c.n+' days</h4><ul>'+L.map(function(x){return "<li>"+x+"</li>";}).join("")+'</ul></div>';}
+function disc(d){
+  return '<div class="disc"><p><b>Disclaimer.</b> '+esc((d&&d.disclaimer)||"Automated forecast generated from global weather models (ECMWF, NOAA, DWD and others) and observations. It is not an official forecast or warning. For weather warnings and decisions affecting safety, always follow your national weather service and local authorities.")+
+   ' <a href="/terms">Full terms</a></p><p class="mut">'+esc((d&&d.attribution)||"Adapted from ECMWF IFS 15-day Forecast Data by ECMWF, licensed under CC BY 4.0, available at https://data.ecmwf.int/forecasts/")+' · <a href="/notes#forecast">How this forecast is made</a></p></div>';}
+function popular(){
+  var pop=[["Delhi","delhi"],["Mumbai","mumbai"],["Kolkata","kolkata"],["Chennai","chennai"],["Bengaluru","bengaluru"],["Hyderabad","hyderabad"],["Lucknow","lucknow"],["Jaipur","jaipur"],["Shimla","shimla"],["Srinagar","srinagar"],["Guwahati","guwahati"],["Thiruvananthapuram","thiruvananthapuram"]];
+  var world=[["New York","new-york-city"],["London","london"],["Dubai","dubai"],["Singapore","singapore"],["Tokyo","tokyo"],["Sydney","sydney"],["Kathmandu","kathmandu"],["Dhaka","dhaka"],["Colombo","colombo"],["Nairobi","nairobi"],["Moscow","moscow"],["Toronto","toronto"]];
+  var L=function(a){return a.map(function(x){return '<a href="/forecast/'+x[1]+'">'+esc(x[0])+'</a>';}).join("");};
+  return '<h3 class="sec">Other places</h3><div class="pop">'+L(pop)+L(world)+'</div>';}
+function render(){
+  var out=$("out");
+  if(!D||(!D.days&&!D.error)){out.innerHTML=(D&&D.notfound?'<div class="card msg" style="padding:14px">No place called “'+esc(D.notfound)+'” was found. Search above.</div>':'')+popular()+disc(D);return;}
+  var p=D.place;
+  if(D.error){out.innerHTML='<div class="card msg">'+(D.error==="sea"?"This spot is over the open sea, away from land. The Local Forecast covers land, islands and coasts. Pick a point nearer the coast.":"The forecast is being prepared. Please check back in a few minutes.")+'</div>'+disc(D);return;}
+  if(!D.home)document.title=p.name+" weather forecast · Local Forecast";
+  var where=[p.state,p.country].filter(Boolean).join(", ");
+  var ll=Math.abs(p.lat).toFixed(2)+"°"+(p.lat>=0?"N":"S")+" "+Math.abs(p.lon).toFixed(2)+"°"+(p.lon>=0?"E":"W");
+  var h='<div class="place"><div><h2>'+esc(p.name)+'</h2><div class="sub">'+esc(where)+(p.coords?"":" · "+ll)+(p.elev!=null?" · "+p.elev+" m":"")+'</div></div>'+
+        '<div class="sub">Updated '+esc(ago(D.made))+' · <a href="'+esc(p.url)+'" id="share" style="color:var(--acc)">Share link</a></div></div>';
+  h+=datesBar();
+  var c=chosen();
+  if(c.n>3)h+=summary(c);
+  var days=c.dd.filter(function(d){return d.kind==="day";}),ext=c.dd.filter(function(d){return d.kind==="ext";});
+  if(days.length)h+='<div class="days">'+days.map(dayCard).join("")+'</div>';
+  if(ext.length)h+='<h3 class="sec">Outlook, days 11–15 <span class="olk">ECMWF ensemble</span></h3>'+(D.trend&&ext.some(function(d){return d.n>=10;})?'<div class="trend"><b>Trend:</b> '+esc(D.trend)+'</div>':'')+'<div class="days">'+ext.map(extCard).join("")+'</div>'+
+     '<div class="mut" style="margin:4px 2px">Ranges cover the middle 80 % of the 50 ensemble runs.</div>';
+  if(c.wk.length)h+='<h3 class="sec">Outlook, days 16–30 <span class="olk">NOAA GEFS</span></h3><div class="wk">'+c.wk.map(weekCard).join("")+'</div>'+
+     '<div class="mut" style="margin:4px 2px">Compared with what the GEFS model itself gives for this place, season and lead time (its 2000–2019 reforecasts).</div>';
+  if(c.gap.length&&c.n<=3)h+='<div class="mut" style="margin:6px 2px">No forecast yet for '+esc(nice(c.gap[0]))+(c.gap.length>1?" – "+esc(nice(c.gap[c.gap.length-1])):"")+'.</div>';
+  h+='<button id="xbtn" type="button" class="xbtn" aria-expanded="false">&#128200; For experts <span id="xi">&#9662;</span></button><div id="xp" hidden></div>';
+  h+=disc(D);
+  if(D.home)h+=popular();
+  out.innerHTML=h;
+  $("xbtn").onclick=function(){var x=$("xp"),open=x.hidden;if(open&&!x.innerHTML)x.innerHTML=experts(c);x.hidden=!open;this.setAttribute("aria-expanded",open);$("xi").innerHTML=open?"&#9652;":"&#9662;";if(open)wireCsv();};
+  var sh=$("share");if(sh)sh.onclick=function(e){e.preventDefault();var u=location.origin+p.url+location.search;
+    if(navigator.share)navigator.share({title:document.title,url:u}).catch(function(){});
+    else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){sh.textContent="Link copied";});};
+}
+/* ---------- For experts ---------- */
+function T(head,rows){return '<div class="tbl"><table><tr>'+head.map(function(x){return "<th>"+x+"</th>";}).join("")+'</tr>'+rows.map(function(r){return "<tr>"+r.map(function(x,i){return '<td'+(i?' class="n"':'')+'>'+x+"</td>";}).join("")+"</tr>";}).join("")+'</table></div>';}
+function ag(a){return a?'<span class="ag '+a.lvl+'">'+a.lvl+'</span> <span class="mut">'+esc(a.val)+'</span>':"–";}
+function pc(a){return a?a.map(function(x){return x==null?"–":x;}).join(" / ")+" %":"–";}
+function chg(a,unit){if(!a||a[0]==null||a[1]==null)return"–";var d=Math.round(a[1]-a[0]);return a[0]+" → "+a[1]+unit+(d>0?' <span class="up">▲'+d+'</span>':d<0?' <span class="dn">▼'+(-d)+'</span>':"");}
+function rr(r){return r?fmtR(r[0])+"–"+fmtR(r[1])+" mm":"–";}
+function experts(c){
+  var dd=c.dd,R=D.runs||{},PR=D.prevRuns||{};
+  var h='<div class="note"><b>Note:</b> ECMWF ENS has no weight in the blend on days 1–2, but its 50 runs are used on every day for the extremes (wettest, coldest/warmest run, runs reaching each rain category, runs beyond normal, strongest gust) and for model agreement.</div>';
+  h+='<p class="mut">Runs used: '+Object.keys(R).map(function(k){return esc(R[k].name)+" "+esc(R[k].run);}).join(" · ")+'.'+(Object.keys(PR).length?' Previous runs compared: '+Object.keys(PR).filter(function(k){return k!=="gefs";}).map(function(k){return esc(PR[k].name)+" "+esc(PR[k].run);}).join(" · ")+'.':'')+(D.missing&&D.missing.length?' Not available for this update: '+esc(D.missing.join(", "))+'.':'')+'</p>';
+  if(dd.length){
+    var dl=function(d){return "<b>"+esc(d.dm)+"</b>";};
+    h+='<h4>1. Temperature by model (°C, max / min)</h4>'+T(["Day","IFS","AIFS","GFS","ENS median","Blend","Weights used (%)","ERA5 normal"],dd.map(function(d){var e=d.ex||{},mm=function(m){return e.tx&&e.tx[m]!=null?n1(e.tx[m])+" / "+n1(e.tn[m]):"–";};
+      var ensv=d.kind==="ext"?n1(e.X&&e.X.txp50)+" / "+n1(e.X&&e.X.tnp50):mm("ens");if(d.kind==="day"&&e.ensBracket&&ensv!=="–")ensv="("+ensv+")";
+      return [dl(d),d.kind==="day"?mm("ifs"):"–",d.kind==="day"?mm("aifs"):"–",d.kind==="day"?mm("gfs"):"–",ensv,d.kind==="day"?"<b>"+mm("blend")+"</b>":"(ranges)",
+        Object.keys(e.weights||{}).map(function(k){return NM[k]+" "+e.weights[k];}).join(" · "),e.normal?n1(e.normal.tx)+" / "+n1(e.normal.tn):"–"];}));
+    h+='<h4>2. Rain</h4>'+T(["Day","IFS / AIFS / GFS day rain (mm)","Chance of rain (model % × weight %)","ENS runs wet (1 mm+)","If it rains (ENS wet p25–p75)","ENS wettest / p90","Runs reaching 50 / 100 / 150 / 250 mm"],dd.map(function(d){var e=d.ex||{},X=e.X;
+      return [dl(d),d.kind==="day"?["ifs","aifs","gfs"].map(function(m){return e.rain&&e.rain[m]!=null?n1(e.rain[m]):"–";}).join(" / "):"–",
+        d.kind==="day"?"<b>"+n0(e.pop.v)+" %</b><br>"+e.pop.parts.map(function(q){return NM[q[0]]+" "+q[1]+" × "+q[2];}).join("<br>"):"<b>"+n0(d.pop)+" %</b> (ENS only)",
+        X?X.wet+" of "+X.members+" ("+X.pop+" %)":"–",X&&X.lo!=null?n1(X.lo)+"–"+n1(X.hi)+" mm":"–",X?n1(X.rmax)+" / "+n1(X.rp90)+" mm":"–",X?pc(X.rcat):"–"];}));
+    h+='<h4>3. Wind gusts (km/h, strongest in the day)</h4>'+T(["Day","IFS","GFS","Blend","ENS strongest / p90","Runs reaching 50 / 75 / 100 km/h"],dd.map(function(d){var e=d.ex||{},g=e.gust||{},X=e.X;
+      return [dl(d),n0(g.ifs),n0(g.gfs),"<b>"+n0(g.blend)+"</b>",X?n0(X.gmax)+" / "+n0(X.gp90):"–",X?pc(X.gcat):"–"];}));
+    h+='<h4>4. Temperature extremes and departures from the ERA5 normal</h4>'+T(["Day","Season","ENS extreme run / p10 or p90","ERA5 normal","Runs beyond normal by 3 / 6 / 9 °C","Runs past the absolute thresholds"],dd.map(function(d){var e=d.ex||{},t=e.tail;
+      if(!t)return [dl(d),e.normal?(e.normal.season||"neither"):"–","–",e.normal?n1(e.normal.tx)+" / "+n1(e.normal.tn):"–","–","–"];
+      var w=t.kind==="winter";
+      return [dl(d),w?"winter (min)":"summer (max)",(w?"coldest ":"warmest ")+n1(t.extreme)+" / "+(w?"p10 ":"p90 ")+n1(t.p)+" °C",n1(t.normal)+" °C",(w?"colder ":"warmer ")+pc(t.dep),
+        t.abs.map(function(a){return (w?"≤":"≥")+a.thr+" °C: "+(a.used?a.pct+" %":"not used");}).join("<br>")];}));
+    h+='<h4>5. Model agreement (each judged on its own)</h4>'+T(["Day","Rain","Tmax","Tmin"],dd.map(function(d){var a=(d.ex||{}).agree||{};return [dl(d),ag(a.rain),ag(a.tmax),ag(a.tmin)];}));
+    if(dd.some(function(d){return d.change;}))h+='<h4>6. Change since the previous run (then → now)</h4>'+T(["Day","Max","Min","Chance of rain","If it rains","Strongest gust"],dd.map(function(d){var x=d.change;if(!x)return [dl(d),"–","–","–","–","–"];
+      var tm=d.kind==="day"?chg(x.tmax," °C"):(x.tmax&&x.tmax[0]?rg(x.tmax[0])+" → "+rg(x.tmax[1]):"–");
+      return [dl(d),tm,x.tmin?chg(x.tmin," °C"):"–",chg(x.pop," %"),rr(x.rain[0])+" → "+rr(x.rain[1]),chg(x.gust," km/h")];}));
+    var fr=[];dd.forEach(function(d){((d.ex||{}).fog||[]).forEach(function(f){fr.push([esc(f.time),un(f.dep,1," °C"),un(f.rh,0," %"),un(f.kmh,0," km/h"),un(f.lcc,0," %"),un(f.pop,0," %"),esc((f.used||"").toUpperCase()),esc(f.flag)]);});});
+    if(fr.length)h+='<h4>7. Numbers behind the fog flag (night and morning; IFS 70 · AIFS 5 · GFS 25)</h4>'+T(["Local time","Temp − dew point","Humidity","Wind","Low cloud","Rain chance (6 h)","Models","Flag"],fr);
+  }
+  if(c.wk.length)h+='<h4>8. Days 16–30 outlook (NOAA GEFS against its own climate)</h4>'+T(["Period","Runs in upper / lower third, temperature","Anomaly","Rain","Normal rain"],c.wk.map(function(w){
+      return ["<b>"+esc(w.label)+"</b>",esc(w.ttxt),(w.temp.anom>=0?"+":"")+n1(w.temp.anom)+" °C",esc(w.rtxt),w.rain.normal!=null?n0(w.rain.normal)+" mm":"–"];}));
+  var L=D.links||{};
+  h+='<div class="links"><a href="#" id="csv">&#8681; Download these tables (CSV)</a><a href="'+esc(L.map)+'">Live wind map here</a>'+(L.tphi?'<a href="/tphi#'+esc(L.tphi.id)+'">Nearest T-phi gram: '+esc(L.tphi.name)+' ('+L.tphi.km+' km)</a>':'')+(L.vis?'<a href="'+esc(L.vis)+'" target="_blank" rel="noopener">ECMWF visibility meteogram for this place &#8599;</a>':'')+'<a href="'+esc(L.sat)+'">Satellite</a><a href="'+esc(L.charts)+'">Model charts</a></div>';
+  h+=LEGEND;
+  return h;}
+function wireCsv(){var a=$("csv");if(!a)return;a.onclick=function(e){e.preventDefault();
+  var rows=[["Local Forecast",D.place.name,D.place.lat,D.place.lon,RANGE.from+" to "+RANGE.to]];
+  document.querySelectorAll("#xp h4").forEach(function(h4){var t=h4.nextElementSibling&&h4.nextElementSibling.querySelector("table");if(!t)return;rows.push([]);rows.push([h4.textContent]);
+    t.querySelectorAll("tr").forEach(function(tr){rows.push(Array.prototype.map.call(tr.children,function(c){return c.innerText.replace(/\n/g," | ");}));});});
+  var csv=rows.map(function(r){return r.map(function(x){x=String(x==null?"":x);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;}).join(",");}).join("\r\n");
+  var b=new Blob(["﻿"+csv],{type:"text/csv"}),u=URL.createObjectURL(b),l=document.createElement("a");
+  l.href=u;l.download="local-forecast-"+(D.place.url||"").split("/").pop().replace(/[^a-z0-9.,-]/gi,"_")+"-"+RANGE.from+"-to-"+RANGE.to+".csv";document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove();},500);};}
+var LEGEND="<div class=\"lg\">\n<h4>Legend<\/h4>\n\n<h5>A. How to read the day cards<\/h5>\n<ul>\n<li><b>Max / min<\/b>: the blended highest and lowest temperature of the local day, in °C.<\/li>\n<li><b>Rain: 15–30 mm, chance 88%<\/b>: the chance is how likely it is to rain at all that day (1 mm or more). The amount is what to expect <i>if<\/i> it rains: the middle range (p25–p75) of the ECMWF ensemble runs that give rain. It is not a guaranteed total. Below a 20% chance no amount is shown: \"Rain: chance 3%\".<\/li>\n<li><b>Wind<\/b>: the blended mean wind of the day, with the direction it blows from.<\/li>\n<li><b>Wettest model run<\/b>: the single wettest of the 50 ensemble runs. Shown only when at least one run gives 50 mm or more that day.<\/li>\n<li><b>Coldest model run<\/b> (winter) or <b>Warmest model run<\/b> (summer): the single most extreme of the 50 runs. Shown only when at least one run is 3 °C or more beyond the ERA5 normal, or past an absolute threshold that is unusual for the place. The line \"Night up to 6 °C colder than normal\" (or \"Day up to 6 °C warmer than normal\") gives the largest step of 3, 6 or 9 °C reached by at least one run.<\/li>\n<li><b>Strongest gust in the models<\/b>: the strongest day gust of any single model or ensemble run. Shown only from 50 km/h.<\/li>\n<li>A card without these lines is not missing anything: nothing notable is forecast that day. Extreme runs are shown even when few runs give them, because in heavy rain, cold and heat they sometimes turn out right.<\/li>\n<li><b>Days 11–15<\/b> (tag <i>Outlook<\/i>): ranges covering the middle 80% of the ensemble runs (p10–p90). <b>Days 16–30<\/b>: warmer / near / colder and wetter / near / drier than normal, from NOAA GEFS.<\/li>\n<\/ul>\n\n<h5>B. Models, runs and weights<\/h5>\n<ul>\n<li>Models: ECMWF IFS and AIFS (open data, 0.25°), NOAA GFS (0.25°), ECMWF ENS (50 runs, 0.25°, to 15 days), NOAA GEFS (31 runs, 0.5°, days 16–30). Only the <b>00 and 12 UTC<\/b> runs are used, never 06 or 18 UTC.<\/li>\n<li>Weights (%) for temperature, wind, gust and the chance of rain: days 1–2 IFS 40 · AIFS 10 · GFS 30 · ICON 10 · CMC 10 · ENS 0; days 3–5 IFS 20 · AIFS 15 · ENS mean 30 · GFS 15 · ICON 10 · CMC 10; days 6–10 IFS 10 · AIFS 15 · ENS mean 50 · GFS 15 · CMC 10.<\/li>\n<li><b>ECMWF ENS has no weight in the blend on days 1–2, but its 50 runs are used on every day for the extremes and for model agreement.<\/b> On days 1–2 the ENS median is shown in brackets in table 1, for comparison only.<\/li>\n<li>A model that is missing (ICON and CMC are not yet added; any model that is late) is left out and the others share its weight in proportion. <b>Weights used<\/b> shows what was actually applied. The ENS mean is used for temperature and the chance of rain only; dew point, wind, gust and cloud come from the single runs.<\/li>\n<li><b>Runs used<\/b> lists the run of each model in this forecast. Models can come from different runs when one is late.<\/li>\n<\/ul>\n\n<h5>C. Temperature<\/h5>\n<ul>\n<li>IFS: its own 3-hourly (to day 6) and 6-hourly maximum and minimum. GFS: its own 6-hourly maximum and minimum. AIFS gives 6-hourly values only, so its day's highest and lowest value is corrected by the difference IFS shows between its true maximum/minimum and its 6-hourly values. ENS: each run's own 3- and 6-hourly maximum and minimum; table 1 shows the median of the 50 runs.<\/li>\n<li><b>ERA5 normal<\/b> = ERA5 climatology: the 1991–2020 average daily maximum and minimum 2 m temperature for this date and place, from the ERA5 reanalysis (Copernicus Climate Change Service / ECMWF; daily values on the 0.25° grid as published by Google WeatherBench2), smoothed over the year with a mean and 3 harmonics.<\/li>\n<li><b>Summer or winter<\/b>: winter lines when the day's normal minimum is in the coldest third of the place's year; summer lines when the normal maximum is in the warmest third; otherwise neither.<\/li>\n<li><b>Departures<\/b>: share of runs 3, 6 or 9 °C colder than normal (winter, minimum) or warmer than normal (summer, maximum).<\/li>\n<li><b>Absolute thresholds<\/b>: summer maximum 40 hot · 43 very hot · 45 extremely hot · 47 °C exceptional; winter minimum 6 cold · 4 very cold · 2 severe cold · 0 °C freezing. A threshold is used only where the ERA5 normal for that day has not already passed it, so reaching it is unusual for the place; otherwise table 4 says \"not used\".<\/li>\n<\/ul>\n\n<h5>D. Rain<\/h5>\n<ul>\n<li><b>Chance of rain<\/b> = weighted average of each model's chance: a single run counts 100% if it gives 1 mm or more in the local day, else 0%; ENS counts its share of runs with 1 mm or more; then the weights in B (so on days 1–2 only the single runs count). Table 2 shows each model's chance × its weight.<\/li>\n<li><b>If it rains<\/b> = p25–p75 of the ENS runs giving 1 mm or more. Rain amounts from different models are never averaged.<\/li>\n<li><b>Rain categories<\/b> (local-day total): heavy 50 mm+, very heavy 100 mm+, extremely heavy 150 mm+, exceptionally heavy 250 mm+. The day text says \"heavy rain possible\" (or very / extremely / exceptionally heavy) when the chance of rain is 30% or more and p75 of the wet runs reaches the category.<\/li>\n<\/ul>\n\n<h5>E. Wind gusts<\/h5>\n<ul>\n<li>Strongest gust of the local day: IFS (3- and 6-hourly gust), GFS (gust); AIFS has no gust. The blend uses the weights in B. ENS: strongest run, p90, and share of runs reaching 50 (strong) · 75 (very strong) · 100 km/h (storm). \"Gusty winds\" is added to the day text when the blended gust is 50 km/h or more.<\/li>\n<\/ul>\n\n<h5>F. Fog, mist and visibility<\/h5>\n<ul>\n<li>Fog and mist have their own fixed weights: <b>ECMWF IFS 70 · ECMWF AIFS 5 · NOAA GFS 25<\/b> (%), on every day; a missing model is left out and the others share its weight in proportion. They are checked for each 6-hourly time between 20:00 and 09:00 local time.<\/li>\n<li><b>Fog likely<\/b>: temperature − dew point 1 °C or less (or humidity 95% or more), wind 5 km/h or less, low cloud 25% or less (clear above) or 90% or more (model fog at the ground), and the 6-hour chance of rain (each model 100% if it gives 0.2 mm or more, same weights) below 30%. <b>Mist<\/b>: humidity 85% or more and wind 10 km/h or less.<\/li>\n<li>Table 7 shows these numbers for each time and the models used; \"– (rain)\" means fog conditions were met but rain is likely, so fog was not flagged.<\/li>\n<li><b>Visibility<\/b> is ECMWF only. Visibility values (in metres and km) are not in ECMWF's free open data, so this page does not compute them. The button <b>ECMWF visibility meteogram for this place<\/b> opens ECMWF's own ENS visibility chart for this latitude and longitude on charts.ecmwf.int (© ECMWF, CC BY 4.0).<\/li>\n<\/ul>\n\n<h5>G. Model agreement<\/h5>\n<ul>\n<li>Judged separately for each item from the 50 ENS runs, with the value it was judged on. <b>Rain<\/b>: runs wet (1 mm+) 10% or fewer, or 90% or more: High; 25–75%: Low; otherwise Medium. <b>Tmax<\/b> and <b>Tmin<\/b>: spread p90 − p10 under 2 °C High, 2–4 °C Medium, over 4 °C Low; one step lower if IFS, AIFS and GFS differ by more than 3 °C. It describes the forecast itself, so it is shown here only, not on the cards.<\/li>\n<\/ul>\n\n<h5>H. Change since the previous run<\/h5>\n<ul>\n<li>The same forecast made from each model's previous 00/12 UTC run, then → now. ▲ higher, ▼ lower. A forecast that keeps moving one way is often worth more attention than the number itself.<\/li>\n<\/ul>\n\n<h5>I. Beyond day 10<\/h5>\n<ul>\n<li>Days 11–15: ECMWF ENS only (00 and 12 UTC runs to 15 days), ranges p10–p90, with a trend sentence (ensemble median over days 11–15 against days 8–10: 1.5 °C or more warmer or cooler; average chance of rain 15 points or more higher or lower).<\/li>\n<li>Days 16–22 and 23–30: NOAA GEFS 00 UTC runs (the 12 UTC run stops at 16 days), compared with the GEFS model's own climate from its 2000–2019 reforecasts at the same lead time and season: warmer / near / colder and wetter / near / drier than normal, with the share of runs in the upper or lower third (33% = no signal). Category when that share is 50% or more, or 40% or more and 20 points above the opposite third.<\/li>\n<\/ul>\n\n<h5>J. Terms<\/h5>\n<ul>\n<li><b>ENS<\/b> = ECMWF ensemble: 50 runs of the same model, each started from slightly different conditions. <b>p<\/b> = percentile of the 50 runs: <b>p10<\/b> 5 runs at or below it, 45 above; <b>p25<\/b> 13 below; <b>p75<\/b> 13 above; <b>p90<\/b> 5 runs at or above it. <b>Median<\/b> = the middle run. <b>% of runs<\/b>: 2% = 1 run.<\/li>\n<li><b>Local day<\/b> = local midnight to midnight, rounded to the nearest 6-hourly model time (for India 23:30 to 23:30 IST). <b>UTC<\/b> = Coordinated Universal Time (IST = UTC + 5:30). Units: °C, mm, km/h, %.<\/li>\n<\/ul>\n\n<h5>K. Data and licences<\/h5>\n<ul>\n<li>ECMWF IFS, AIFS and ENS open data © ECMWF, CC BY 4.0 (adapted from ECMWF IFS 15-day Forecast Data by ECMWF, available at https://data.ecmwf.int/forecasts/). NOAA GFS, GEFS and the GEFSv12 reforecast: public domain. ERA5: Copernicus Climate Change Service, via Google WeatherBench2. Places: GeoNames, CC BY 4.0. Radiosonde stations: NOAA IGRA.<\/li>\n<li>The CSV holds the tables above for the chosen days; it is made in your browser, nothing is stored. Automated forecast, not an official forecast or warning. Full method: <a href=\"/notes#forecast\">Technical notes → Local Forecast<\/a>.<\/li>\n<\/ul>\n<\/div>\n";
+RANGE=readRange();
+render();
+})();
+</script>
+
+__LEGAL__
+</body>
+</html>
