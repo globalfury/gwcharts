@@ -1,0 +1,59 @@
+name: Local Forecast data
+
+on:
+  schedule:
+    - cron: "35 3-11,15-23 * * *"   # 00/12 UTC runs only (06/18 UTC never used); each run is published once, later tries skip it
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model: all, ifs, aifs, gfs, ens or gefs"
+        default: "all"
+      run:
+        description: "Run YYYYMMDDHH (leave empty for the newest 00/12 UTC run)"
+        default: ""
+      force:
+        description: "Publish again even if this run is already live"
+        type: boolean
+        default: false
+      places:
+        description: "Also rebuild the place list for search (GeoNames) — needed once, at the start"
+        type: boolean
+        default: false
+
+concurrency:
+  group: local-forecast
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install numpy eccodes boto3
+      - name: Place list (GeoNames)
+        if: github.event.inputs.places == 'true'
+        run: python forecast_places.py
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      - name: Model data
+        run: |
+          M="${{ github.event.inputs.model }}"; [ -z "$M" -o "$M" = "all" ] && M="gfs ifs aifs ens gefs"
+          FORCE="${{ github.event.inputs.force == 'true' && '--force' || '' }}"
+          fail=0
+          for m in $M; do
+            echo "::group::$m"
+            python forecast_publish.py $m ${{ github.event.inputs.run }} $FORCE || fail=1
+            echo "::endgroup::"
+          done
+          exit $fail
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
