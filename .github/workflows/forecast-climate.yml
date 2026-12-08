@@ -1,0 +1,31 @@
+name: Local Forecast climate (one-time)
+
+# Run once by hand after the first "Local Forecast data" run (both need forecast/mask.bin). About 50-70 minutes.
+# Makes in R2: forecast/era5/ (ERA5 1991-2020 daily normal max/min) and forecast/gefs_clim/ (GEFS reforecast climate).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  climate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install numpy eccodes boto3 numcodecs
+      - name: ERA5 normals
+        run: python era5_normals.py
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      - name: GEFS climate
+        run: python gefs_climate.py all
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
