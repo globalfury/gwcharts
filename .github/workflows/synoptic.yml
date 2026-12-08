@@ -1,0 +1,27 @@
+name: Global Synoptic Charts
+
+on:
+  schedule:
+    - cron: "7 * * * *"       # every hour at :07 UTC - new GTS observations, METAR, ECMWF IFS analysis / first guess, objective analysis
+  workflow_dispatch: {}
+
+concurrency:
+  group: synoptic
+  cancel-in-progress: false
+
+jobs:
+  synoptic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install numpy requests eccodes boto3
+      - run: python synoptic_publish.py
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
