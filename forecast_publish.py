@@ -680,7 +680,13 @@ def main():
         if len(members) < 20: raise SystemExit(f"GEFS {rs}: only {len(members)} members reach 30 days")
         week = min((run.timetuple().tm_yday - 1) // 7, 52)
         cb = sink.get(f"{ROOT}gefs_clim/week_{week:02d}.npy")
-        if cb is None: raise SystemExit("GEFS climate missing: run gefs_climate.py all first")
+        if cb is None:
+            # The one-time "Local Forecast climate" workflow (gefs_climate.py all) has not been run yet.
+            # Skip the 16-30 day outlook without failing the other models' job, and flag it on the run page.
+            print("::warning::GEFS climate missing: run the 'Local Forecast climate (one-time)' workflow, "
+                  "then 'Local Forecast data' with model gefs", flush=True)
+            log(f"gefs {rs}: skipped, GEFS climate missing (run gefs_climate.py all first)")
+            return
         import io
         clim = np.load(io.BytesIO(cb))
         X, U, inv = gefs_outlook(run, mask, members)
