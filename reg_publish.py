@@ -29,6 +29,7 @@ def main():
     steps = [int(x) for x in a.steps.split(",")] if a.steps else M["steps"]
     t0 = time.time()
     lat, lon = rf.source_points(a.model, run)
+    rc.warm_features()
     mapper = rc.Mapper(a.model, lat, lon, M["spacing_km"])
     ex = ThreadPoolExecutor(24); pending = []; prev = None; n = 0
     for s in steps:

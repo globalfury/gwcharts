@@ -138,6 +138,7 @@ def _do(i):
 def draw_all(model, run, periods, label, credit, out="out_clim", regions=None, jobs=None, extra=None):
     """periods: list of dict(key='w1', title='Week 1', line2='...', fields={chart: (anom, full_or_None)}) on the 0.5° grid."""
     t0 = time.time(); charts.boundaries()
+    list(cfeature.LAKES.with_scale("50m").geometries())      # download once before forking (see reg_charts.warm_features)
     regions = regions or list(REGIONS)
     base = os.path.join(out, "clim", model, run)
     _JOBS.clear()

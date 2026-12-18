@@ -199,6 +199,14 @@ def titles(model, field, step, steps):
     return t, F.get("unit", "")
 
 
+def warm_features():
+    """Download/read the Natural Earth shapes once, before worker processes are forked: several processes
+    downloading the same file at once on a fresh machine leave a half-written shapefile (struct.error)."""
+    for f in (cfeature.STATES.with_scale("50m"), cfeature.LAKES.with_scale("50m")):
+        list(f.geometries())
+    charts.boundaries()
+
+
 def draw_step(model, run, step, steps, fields_native, mapper, label, credit, out, jobs=None):
     """Draw every field x region for one step (fields already in chart units on the model grid)."""
     _JOBS.clear()
