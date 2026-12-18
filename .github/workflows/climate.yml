@@ -1,0 +1,58 @@
+name: Climate models (EC46, SEAS5, CFSv2)
+
+on:
+  schedule:
+    - cron: "41 2,8,14,20 * * *"   # each run is published once; later tries skip it
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "ec46, seas5, cfsv2 or all"
+        default: "all"
+      run:
+        description: "Run to (re)draw: YYYYMMDD for ec46, YYYYMM for seas5/cfsv2 (empty = newest)"
+        default: ""
+
+jobs:
+  climate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [ec46, seas5, cfsv2]
+    concurrency:
+      group: climate-${{ matrix.model }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule' || github.event.inputs.model == 'all' || github.event.inputs.model == matrix.model
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'schedule' || github.event.inputs.model == 'all' || github.event.inputs.model == matrix.model
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v4
+        if: github.event_name == 'schedule' || github.event.inputs.model == 'all' || github.event.inputs.model == matrix.model
+        with:
+          path: ~/.local/share/cartopy
+          key: cartopy-natural-earth-v1
+      - name: Install
+        if: github.event_name == 'schedule' || github.event.inputs.model == 'all' || github.event.inputs.model == matrix.model
+        run: pip install -r requirements.txt icechunk zarr dynamical-catalog cdsapi
+      - name: Publish
+        if: github.event_name == 'schedule' || github.event.inputs.model == 'all' || github.event.inputs.model == matrix.model
+        run: |
+          RUN="${{ github.event.inputs.run }}"
+          if [ "${{ matrix.model }}" = "ec46" ]; then
+            python ec46_publish.py ${RUN:+--run $RUN}
+          elif [ -z "$CDS_API_KEY" ]; then
+            echo "CDS_API_KEY secret not set yet - skipping ${{ matrix.model }}"
+          else
+            python seas_publish.py ${{ matrix.model }} ${RUN:+--run $RUN}
+          fi
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CDS_API_KEY: ${{ secrets.CDS_API_KEY }}
+          SITE_NAME: globalweathercharts.com

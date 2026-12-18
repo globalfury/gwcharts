@@ -1,0 +1,57 @@
+name: Regional models (ICON-EU, HRRR, HRDPS)
+
+on:
+  schedule:
+    - cron: "33 3-11 * * *"     # 00Z runs: ICON-EU ~04Z, HRRR ~02Z, HRDPS ~05Z complete
+    - cron: "33 15-23 * * *"    # 12Z runs; each run is published once, later tries skip it
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "icon-eu, hrrr, hrdps or all"
+        default: "all"
+      run:
+        description: "Run to (re)draw, YYYYMMDDHH (empty = newest)"
+        default: ""
+
+jobs:
+  regional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [icon-eu, hrrr, hrdps]
+    concurrency:
+      group: regional-${{ matrix.model }}
+      cancel-in-progress: false
+    steps:
+      - name: Check model
+        id: go
+        run: |
+          M="${{ github.event.inputs.model }}"
+          if [ -z "$M" ] || [ "$M" = "all" ] || [ "$M" = "${{ matrix.model }}" ]; then echo "run=yes" >> $GITHUB_OUTPUT; fi
+      - uses: actions/checkout@v4
+        if: steps.go.outputs.run == 'yes'
+      - uses: actions/setup-python@v5
+        if: steps.go.outputs.run == 'yes'
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v4
+        if: steps.go.outputs.run == 'yes'
+        with:
+          path: ~/.local/share/cartopy
+          key: cartopy-natural-earth-v2
+      - name: Install
+        if: steps.go.outputs.run == 'yes'
+        run: pip install -r requirements.txt
+      - name: Publish
+        if: steps.go.outputs.run == 'yes'
+        run: |
+          RUN="${{ github.event.inputs.run }}"
+          python reg_publish.py ${{ matrix.model }} ${RUN:+--run $RUN --force}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          SITE_NAME: globalweathercharts.com
