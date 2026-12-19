@@ -7,6 +7,8 @@ For each forecast hour 0–240 h every 6 h and each level (10 m, 925 … 10 hPa)
 PNG on a 0.5° global grid (720 × 361, row 0 = 90°N, column 0 = 0°E):
     red   = u wind   green = v wind    (0…255 ↔ −LIM…+LIM m/s, LIM per level, in meta.json)
     blue  = temperature (0…255 ↔ −90…+50 °C; 2 m temperature on the 10 m level)
+and one mean-sea-level-pressure PNG per step (isobars on the map):
+    red·256 + green = (MSLP hPa − 850) × 10, i.e. 0.1 hPa steps; blue = 0          map/<model>/<run>/mslp/<hhh>.png
 
 R2 (bucket gwcharts):
     map/<model>/<run>/<level>/<hhh>.png     e.g. map/gfs/2026112400/850/024.png
@@ -87,6 +89,18 @@ def q(x, lo, hi):
     return np.clip(np.round((x - lo) / (hi - lo) * 255.0), 0, 255).astype(np.uint8)
 
 
+MSLP_LO, MSLP_SCALE = 850.0, 10.0
+
+
+def png_mslp(pa):
+    """MSLP in Pa (361 × 720) → 16-bit value in red/green of an RGB PNG."""
+    v = np.clip(np.round((pa / 100.0 - MSLP_LO) * MSLP_SCALE), 0, 65535).astype(np.uint16)
+    img = np.dstack([(v >> 8).astype(np.uint8), (v & 255).astype(np.uint8), np.zeros(v.shape, np.uint8)])
+    b = io.BytesIO()
+    Image.fromarray(img).save(b, "PNG", compress_level=6)
+    return b.getvalue()
+
+
 def png(arr):
     b = io.BytesIO()
     Image.fromarray(arr).save(b, "PNG", optimize=True)
@@ -112,6 +126,12 @@ def do_step(run, step):
             f[var] = smooth_half(a)                    # 0.25° → 0.5°  (361 × 720), 1-2-1 smoothed
         img = np.dstack([q(f["UGRD"], -lim, lim), q(f["VGRD"], -lim, lim), q(f["TMP"] - 273.15, T_MIN, T_MAX)])
         out[lev] = png(img)
+    n = next(i for i, l in enumerate(lines) if ":PRMSL:mean sea level:" in l)
+    g = eccodes.codes_new_from_message(F.get(F.url(run, step), (offs[n], offs[n + 1] - 1)))
+    try:
+        out["mslp"] = png_mslp(smooth_half(eccodes.codes_get_values(g).reshape(721, 1440)))
+    finally:
+        eccodes.codes_release(g)
     return step, out
 
 
@@ -124,7 +144,7 @@ def ifs_step(run, step, client):
     levs = [int(l[0]) for l in IFS_LEVELS if l[0] != "10m"]
     for k in range(4):
         try:
-            client.retrieve(date=d, time=h, type="fc", step=step, param=["10u", "10v", "2t"], target=fs)
+            client.retrieve(date=d, time=h, type="fc", step=step, param=["10u", "10v", "2t", "msl"], target=fs)
             client.retrieve(date=d, time=h, type="fc", step=step, levtype="pl", levelist=levs, param=["u", "v", "t"], target=fp)
             break
         except Exception as e:
@@ -139,7 +159,8 @@ def ifs_step(run, step, client):
                 try:
                     sn = eccodes.codes_get(g, "shortName"); lt = eccodes.codes_get(g, "typeOfLevel")
                     lev = "10m" if lt != "isobaricInhPa" else str(eccodes.codes_get(g, "level"))
-                    var = {"10u": "UGRD", "10v": "VGRD", "2t": "TMP", "u": "UGRD", "v": "VGRD", "t": "TMP"}.get(sn)
+                    if sn == "msl": lev = "sfc"
+                    var = {"msl": "MSL", "10u": "UGRD", "10v": "VGRD", "2t": "TMP", "u": "UGRD", "v": "VGRD", "t": "TMP"}.get(sn)
                     if var:
                         a = eccodes.codes_get_values(g).reshape(721, 1440)
                         a = np.roll(a, -720, axis=1)          # grid starts at 180°: move it to start at 0°E like GFS
@@ -151,6 +172,8 @@ def ifs_step(run, step, client):
     for lev, _, _, lim in IFS_LEVELS:
         img = np.dstack([q(f[(lev, "UGRD")], -lim, lim), q(f[(lev, "VGRD")], -lim, lim), q(f[(lev, "TMP")] - 273.15, T_MIN, T_MAX)])
         out[lev] = png(img)
+    if ("sfc", "MSL") in f:
+        out["mslp"] = png_mslp(f[("sfc", "MSL")])
     return step, out
 
 
@@ -269,7 +292,7 @@ def main():
     src = "ECMWF open data (CC BY 4.0)" if a.model == "ifs" else "NOAA/NCEP GFS (US public domain)"
     meta = dict(model=name, short="ECMWF" if a.model == "ifs" else "GFS", source=src, run=rs,
                 steps=steps, grid=dict(nx=720, ny=361, lon0=0.0, lat0=90.0, dx=0.5),
-                temp=[T_MIN, T_MAX],
+                temp=[T_MIN, T_MAX], mslp=dict(lo=MSLP_LO, scale=MSLP_SCALE),
                 levels=[dict(id=l, name=n, alt=h, lim=m) for l, n, h, m in levels],
                 made=dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%MZ"))
     sink.put(f"{PREFIX}{rs}/meta.json", json.dumps(meta).encode(), "application/json", "public, max-age=604800")
