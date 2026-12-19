@@ -1,0 +1,29 @@
+name: Live map (satellite rain)
+
+on:
+  schedule:
+    - cron: "10,40 * * * *"   # NASA IMERG Early adds a half-hour about every 30 min (~4-5 h after observation); runs with nothing new end in seconds
+  workflow_dispatch:
+
+jobs:
+  rain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: live-map-rain
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install numpy h5py pillow boto3 requests
+      - run: python rain_publish.py
+        env:
+          EARTHDATA_USER: ${{ secrets.EARTHDATA_USER }}
+          EARTHDATA_PASS: ${{ secrets.EARTHDATA_PASS }}
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
