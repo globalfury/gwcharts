@@ -16,7 +16,7 @@ on:
 jobs:
   map:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +33,7 @@ jobs:
       - run: pip install numpy eccodes pillow boto3 ecmwf-opendata
       - run: python map_publish.py ${{ matrix.model }} ${{ github.event.inputs.run }} ${{ github.event.inputs.force == 'true' && '--force' || '' }}
         env:
+          ECMWF_SOURCE: aws
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
