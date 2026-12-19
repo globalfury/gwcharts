@@ -28,7 +28,13 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import requests
+import urllib3.util.connection
 from PIL import Image
+
+# GitHub's runners have no IPv6 route; NASA's servers also answer on IPv6 ("Network is unreachable"). Use IPv4 only.
+urllib3.util.connection.HAS_IPV6 = False
+import socket as _socket
+urllib3.util.connection.allowed_gai_family = lambda: _socket.AF_INET
 
 BUCKET = os.environ.get("R2_BUCKET", "gwcharts")
 PREFIX = "rain/imerg/"
@@ -148,7 +154,7 @@ def list_files(s, now):
 
 
 def download(s, url):
-    for attempt in range(4):
+    for attempt in range(6):
         try:
             r = s.get(url, timeout=180)
             if r.status_code == 401 or URS in r.url:
@@ -161,9 +167,9 @@ def download(s, url):
         except SystemExit:
             raise
         except Exception as e:
-            if attempt == 3:
+            if attempt == 5:
                 raise
-            print("  retry", url.rsplit("/", 1)[-1], e); time.sleep(5 * (attempt + 1))
+            print("  retry", url.rsplit("/", 1)[-1], type(e).__name__); time.sleep(10 * (attempt + 1))
 
 
 # ---------- storage ----------
@@ -266,6 +272,9 @@ def main():
     start = newest - dt.timedelta(hours=WINDOW_H) + dt.timedelta(minutes=30)
     want = sorted(t for t in avail if t >= start)
     todo = [t for t in want if tkey(t) not in have]
+    MAX_NEW = int(os.environ.get("RAIN_MAX_NEW", "16"))   # at most this many downloads per run (first runs fill the day in steps)
+    if len(todo) > MAX_NEW:
+        todo = sorted(todo)[-MAX_NEW:]
     print(f"NASA newest {newest:%Y-%m-%d %H:%M} UTC ({(now - newest).total_seconds() / 3600:.1f} h ago); "
           f"window {len(want)} half-hours, {len(todo)} new")
 
@@ -275,22 +284,35 @@ def main():
     frames = {}
 
     def fetch(t):
+        # one half-hour; a failure skips only this half-hour (the next run tries it again)
         src = avail[t]
-        data = open(src, "rb").read() if a.files else download(s, src)
-        arr = read_imerg(data)
-        sink.put(f"{PREFIX}f/{tkey(t)}.png", png(arr), "image/png", FRAME_CACHE)
-        return t, arr
+        try:
+            data = open(src, "rb").read() if a.files else download(s, src)
+            arr = read_imerg(data)
+            sink.put(f"{PREFIX}f/{tkey(t)}.png", png(arr), "image/png", FRAME_CACHE)
+            return t, arr
+        except SystemExit:
+            raise
+        except Exception as e:
+            print("  SKIPPED", tkey(t), type(e).__name__, str(e)[:160])
+            return t, None
 
     def reuse(t):
         b = sink.get(f"{PREFIX}f/{tkey(t)}.png")
         return t, (unpng(b) if b else None)
 
-    with ThreadPoolExecutor(4) as ex:
-        for t, arr in ex.map(fetch, todo):
+    skipped = 0
+    with ThreadPoolExecutor(2) as ex:
+        for t, arr in ex.map(fetch, sorted(todo, reverse=True)):     # newest first
+            if arr is None:
+                skipped += 1; continue
             frames[t] = arr; print("  new", tkey(t))
         for t, arr in ex.map(reuse, [t for t in want if t not in frames]):
             if arr is not None: frames[t] = arr
+    if not frames:
+        raise SystemExit("no half-hour could be downloaded from NASA this time")
 
+    newest = max(frames)                      # newest half-hour actually on hand
     # totals ending at the end of the newest half-hour
     end = newest + dt.timedelta(minutes=30)
     acc = {}
@@ -323,6 +345,7 @@ def main():
                [k for k in sink.keys(PREFIX + "acc/") if stamp(k) and stamp(k)[0] < cut_acc]
     sink.delete(old_keys)
     if old_keys: print("deleted", len(old_keys), "old files")
+    if skipped: print(skipped, "half-hours skipped this time; the next run tries them again")
 
 
 if __name__ == "__main__":
