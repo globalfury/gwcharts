@@ -142,13 +142,16 @@ def ifs_step(run, step, client):
     fs, fp = os.path.join(tmp, "s.grib2"), os.path.join(tmp, "p.grib2")
     d, h = run.strftime("%Y%m%d"), run.hour
     levs = [int(l[0]) for l in IFS_LEVELS if l[0] != "10m"]
+    clients = client if isinstance(client, list) else [client]
     for k in range(4):
+        c = clients[k % len(clients)]   # each try moves to the next server, so one busy server can't stall the run
         try:
-            client.retrieve(date=d, time=h, type="fc", step=step, param=["10u", "10v", "2t", "msl"], target=fs)
-            client.retrieve(date=d, time=h, type="fc", step=step, levtype="pl", levelist=levs, param=["u", "v", "t"], target=fp)
+            c.retrieve(date=d, time=h, type="fc", step=step, param=["10u", "10v", "2t", "msl"], target=fs)
+            c.retrieve(date=d, time=h, type="fc", step=step, levtype="pl", levelist=levs, param=["u", "v", "t"], target=fp)
             break
         except Exception as e:
             if k == 3: raise
+            print(f"  step {step}: {type(e).__name__} from {c.source_name}, trying {clients[(k + 1) % len(clients)].source_name}", flush=True)
             time.sleep(10 * (k + 1))
     f = {}
     for path in (fs, fp):
@@ -178,9 +181,10 @@ def ifs_step(run, step, client):
 
 
 def ifs_latest(client):
-    for _ in range(6):
+    clients = client if isinstance(client, list) else [client]
+    for k in range(6):
         try:
-            r = client.latest(type="fc", step=STEPS[-1], param="10u")
+            r = clients[k % len(clients)].latest(type="fc", step=STEPS[-1], param="10u")
         except Exception:
             time.sleep(5); continue
         while r.hour not in RUN_HOURS:
@@ -261,8 +265,14 @@ def main():
     client = None
     if a.model == "ifs":
         from ecmwf.opendata import Client
-        src = os.environ.get("ECMWF_SOURCE", "ecmwf")
-        client = Client(source=src, model="ifs", resol="0p25")
+        first = os.environ.get("ECMWF_SOURCE", "ecmwf")
+        # ecmwf-opendata waits 120 s and retries up to 500 times on a 503, which ran the job into its 60-minute limit
+        # when the AWS mirror was busy (Dec 20-22). Give up on a server after a few short tries and use the next one.
+        client = []
+        for src in [first] + [x for x in ("aws", "ecmwf", "google") if x != first]:
+            c = Client(source=src, model="ifs", resol="0p25", maximum_retries=3, retry_after=10)
+            c.source_name = src
+            client.append(c)
         run = dt.datetime.strptime(a.run, "%Y%m%d%H") if a.run else ifs_latest(client)
         levels = IFS_LEVELS
     else:
