@@ -6,7 +6,7 @@ Writes data/<model>/<run>/<field>.npy (steps x 721 x 1440, float32) + meta.json
 
 Sources: MSC Datamart (Open Government Licence - Canada) and DWD Open Data (attribution).
 """
-import os, sys, json, datetime as dt, urllib.request
+import os, sys, json, time, datetime as dt, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 import numpy as np
@@ -118,11 +118,19 @@ def latest_run(model):
                 if missing:
                     raise ValueError(f"{len(missing)} missing ICON inputs; first is {missing[0]}")
                 return run
-            u = file_url(model, run, "msl", last); urllib.request.urlopen(urllib.request.Request(u, method="HEAD", headers={"User-Agent": "gwcharts"}), timeout=30)
+            u = file_url(model, run, "msl", last)
+            for t in range(3):   # Canada's server sometimes doesn't answer once; a short retry saves the whole job
+                try:
+                    urllib.request.urlopen(urllib.request.Request(u, method="HEAD", headers={"User-Agent": "gwcharts"}), timeout=30)
+                    break
+                except urllib.error.HTTPError as e:
+                    if e.code == 404 or t == 2: raise
+                except Exception:
+                    if t == 2: raise
+                time.sleep(20 * (t + 1))
             return run
         except Exception as exc:
-            if model == "icon":
-                print(f"ICON {run:%Y%m%d%H}: {exc}", file=sys.stderr, flush=True)
+            print(f"{model.upper()} {run:%Y%m%d%H}: {exc}", file=sys.stderr, flush=True)
             run -= dt.timedelta(hours=12)
     raise SystemExit(f"no complete {model.upper()} run found")
 
