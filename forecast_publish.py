@@ -174,9 +174,9 @@ def idx_url(model, run, step, src):
     return f"{src}/{d}/{h}z/ifs/0p25/oper/{d}{h}0000-{step}h-oper-fc"
 
 
-def ec_index(model, run, step):
+def ec_index(model, run, step, sources=EC_SOURCES):
     last = None
-    for src in EC_SOURCES:                   # ECMWF portal first, AWS mirror as fallback
+    for src in sources:                      # ECMWF portal first, AWS mirror as fallback
         try:
             lines = get(idx_url(model, run, step, src) + ".index").decode().splitlines()
             out = [json.loads(l) for l in lines]
@@ -200,8 +200,21 @@ def ec_latest(model, need_step=240):
 
 
 def ec_fetch(model, run, step, want, number=None):
-    """want: list of params; returns {param: [field per member] or field}. Params not in the file are skipped."""
-    idx = ec_index(model, run, step)
+    """want: list of params; returns {param: [field per member] or field}. Params not in the file are skipped.
+    If one server drops the download (the ECMWF portal sometimes closes connections), the same step is read from the next source."""
+    last = None
+    for i in range(len(EC_SOURCES)):
+        try:
+            return _ec_fetch_from(model, run, step, want, EC_SOURCES[i:])
+        except Exception as e:
+            last = e
+            if i + 1 < len(EC_SOURCES):
+                log(f"  {model} +{step} h: {type(e).__name__} from {EC_SOURCES[i].split('/')[2]}, trying {EC_SOURCES[i + 1].split('/')[2]}")
+    raise last
+
+
+def _ec_fetch_from(model, run, step, want, sources):
+    idx = ec_index(model, run, step, sources)
     sel = []
     for j in idx:
         if j.get("levtype") != "sfc" or j["param"] not in want: continue
