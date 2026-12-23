@@ -135,13 +135,28 @@ def session():
     return s
 
 
+def get_listing(s, url, tries=4):
+    """One archive-day listing; NASA's server sometimes drops a connection, so try a few times before failing."""
+    for attempt in range(tries):
+        try:
+            r = s.get(url, timeout=60)
+            if r.status_code < 500 or attempt == tries - 1:
+                return r
+            print("  retry listing", url, r.status_code, flush=True)
+        except requests.exceptions.RequestException as e:
+            if attempt == tries - 1:
+                raise
+            print("  retry listing", url, type(e).__name__, flush=True)
+        time.sleep(15 * (attempt + 1))
+
+
 def list_files(s, now):
     """{start datetime: url} for the archive days covering the window."""
     out = {}
     for back in range(0, WINDOW_H // 24 + 3):
         d = now - dt.timedelta(days=back)
         url = f"{ARCHIVE}{d:%Y}/{d.timetuple().tm_yday:03d}/"
-        r = s.get(url, timeout=60)
+        r = get_listing(s, url)
         if r.status_code == 404:
             continue
         r.raise_for_status()
