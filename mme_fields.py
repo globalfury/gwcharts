@@ -12,7 +12,7 @@ Models (all open data, 00 and 12 UTC runs, every 6 h):
 
 fetch(model, run) -> dict(steps=[...], msl=[nt,ny,nx] hPa, u=[...] m/s, v=[...] m/s)  or None if the run is not complete yet.
 """
-import os, io, bz2, tempfile, datetime as dt, urllib.request, urllib.error
+import os, io, re, tempfile, datetime as dt, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
@@ -27,8 +27,7 @@ ECMWF = "https://data.ecmwf.int/forecasts/{d}/{h}z/{m}/0p25/oper/{d}{h}0000-{s}h
 GFS = "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{s:03d}"
 AIGFS = "https://noaa-nws-graphcastgfs-pds.s3.amazonaws.com/aigfs.{d}/{h}/model/atmos/grib2/aigfs.t{h}z.sfc.f{s:03d}.grib2"
 CMC = "https://dd.weather.gc.ca/{d}/WXO-DD/model_gdps/15km/{h}/{s:03d}/{d}T{h}Z_MSC_GDPS_{v}_LatLon0.15_PT{s:03d}H.grib2"
-ICON = "https://opendata.dwd.de/weather/nwp/icon/grib/{h}/{low}/icon_global_icosahedral_single-level_{r}_{s:03d}_{up}.grib2.bz2"
-ICON_C = "https://opendata.dwd.de/weather/nwp/icon/grib/{h}/{low}/icon_global_icosahedral_time-invariant_{r}_{up}.grib2.bz2"
+ICON = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p"   # DWD native-grid feed (the old bz2 tree ended 30 Nov 2026)
 UKMO = ("https://met-office-atmospheric-model-data.s3.eu-west-2.amazonaws.com/global-deterministic-10km/"
         "{r}/{v}-PT{s:04d}H00M-{f}.nc")
 
@@ -111,11 +110,32 @@ def ready(model, run):
     if model == "gfs": return exists(GFS.format(d=d, h=h, s=s) + ".idx")
     if model == "aigfs": return exists(AIGFS.format(d=d, h=h, s=s) + ".idx")
     if model == "cmc": return exists(CMC.format(d=d, h=h, s=s, v="Pressure_MSL"))
-    if model == "icon": return exists(ICON.format(h=h, low="pmsl", r=r, s=s, up="PMSL"))
+    if model == "icon": return icon_ready(run)
     if model == "ukmo":
         v = (run + dt.timedelta(hours=s)).strftime("%Y%m%dT%H%MZ")
         return exists(UKMO.format(r=run.strftime("%Y%m%dT%H%MZ"), v=v, s=s, f="pressure_at_mean_sea_level"))
     raise ValueError(model)
+
+
+def icon_url(run, var, step):
+    """One field of one ICON run on DWD's native-grid feed (plain GRIB2, no bz2)."""
+    return f"{ICON}/{var}/r/{run:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2"
+
+
+ICON_FIELDS = {"msl": "PMSL", "u": "U_10M", "v": "V_10M"}
+
+
+def icon_ready(run):
+    """True when every step of MSLP and 10 m wind is listed in the run's folders, and the grid coordinates are there."""
+    def listed(var):
+        folder = icon_url(run, var, 0).rsplit("/", 1)[0] + "/"
+        try:
+            return set(re.findall(r'href="(PT\d{3}H00M\.grib2)"', get(folder, tries=3).decode("utf-8", "replace")))
+        except Exception:
+            return set()
+    need = {f"PT{s:03d}H00M.grib2" for s in STEPS["icon"]}
+    if not all(need <= listed(v) for v in ICON_FIELDS.values()): return False
+    return all("PT000H00M.grib2" in listed(c) for c in ("CLAT", "CLON"))
 
 
 # ---------------------------------------------------------------- per model
@@ -189,14 +209,14 @@ def _cmc(run):
 def _icon(run):
     import eccodes
     from scipy.spatial import cKDTree
-    h, r = run.strftime("%H"), run.strftime("%Y%m%d%H")
 
     def raw(blob):
-        g = eccodes.codes_new_from_message(bz2.decompress(blob))
+        g = eccodes.codes_new_from_message(blob)
         try: return eccodes.codes_get_values(g)
         finally: eccodes.codes_release(g)
-    clat = raw(get(ICON_C.format(h=h, low="clat", r=r, up="CLAT")))
-    clon = raw(get(ICON_C.format(h=h, low="clon", r=r, up="CLON")))
+    clat = raw(get(icon_url(run, "CLAT", 0)))
+    clon = raw(get(icon_url(run, "CLON", 0)))
+    if clat.shape != clon.shape: raise ValueError("ICON CLAT and CLON grids differ")
     keep = np.where((clat > LAT[0] - 2) & (clat < LAT[-1] + 2))[0]
 
     def xyz(la, lo):
@@ -205,14 +225,14 @@ def _icon(run):
     LA, LO = np.meshgrid(LAT, LON, indexing="ij")
     _, nn = cKDTree(xyz(clat[keep], clon[keep])).query(xyz(LA.ravel(), LO.ravel()))
     idx = keep[nn].reshape(LA.shape)
-    names = {"msl": ("pmsl", "PMSL"), "u": ("u_10m", "U_10M"), "v": ("v_10m", "V_10M")}
 
     def one(job):
         s, k = job
-        vals = raw(get(ICON.format(h=h, low=names[k][0], r=r, s=s, up=names[k][1])))
+        vals = raw(get(icon_url(run, ICON_FIELDS[k], s)))
+        if vals.shape != clat.shape: raise ValueError(f"ICON {ICON_FIELDS[k]} +{s}h is not on the CLAT/CLON grid")
         f = vals[idx].astype(np.float32)
         return (s, k), (f / 100 if k == "msl" else f)
-    jobs = [(s, k) for s in STEPS["icon"] for k in names]
+    jobs = [(s, k) for s in STEPS["icon"] for k in ICON_FIELDS]
     with ThreadPoolExecutor(10) as ex:
         got = dict(ex.map(one, jobs))
     return _assemble(list(STEPS["icon"]), got)
